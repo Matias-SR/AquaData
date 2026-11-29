@@ -20,17 +20,12 @@ AquaData es el MVP Full Stack de AquaChile para Reclutamiento y Selección. Cent
 
 # 2. Arquitectura
 
-```
- Navegador (React)                  Backend monolítico (Express)                 Servicios
- ───────────────────               ───────────────────────────────              ───────────────────
- Portal público /empleos  ──HTTP──▶ /api/public/*    (sin login)          ┌──▶ PostgreSQL (Supabase)
- Panel interno            ──HTTP──▶ /api/auth/*      (JWT en cookie)      │    tablas + RLS
-   src/lib/api.js                   /api/ofertas, /postulaciones,         │
-   fetch + credentials              /solicitudes, /postulantes, ...  ─────┼──▶ Storage privado (CV)
-                                    middlewares: autenticar, permisos     │
-                                    validaciones de negocio               └──▶ Google Gemini (IA)
-                                    /api/docs  (Swagger UI)                    Resend · Google Calendar
-```
+| Navegador (React) | | Backend monolítico (Express) | | Servicios |
+|---|---|---|---|---|
+| Portal público `/empleos` | → HTTP → | `/api/public/*` (sin login) | → | PostgreSQL en Supabase (tablas + RLS) |
+| Panel interno (`src/lib/api.js`, `fetch` con cookie) | → HTTP → | `/api/auth`, `/api/ofertas`, `/api/postulaciones`, `/api/solicitudes`… | → | Storage privado de CV |
+| | | Middlewares: autenticar (JWT), permisos por rol, validaciones | → | Google Gemini (IA) |
+| | | `/api/docs` (Swagger UI) | → | Resend · Google Calendar |
 
 * **Un solo servicio**: el backend expone la API en `/api` y, en producción, también entrega el frontend compilado (`dist/`). Así el navegador habla con **un solo dominio** y la cookie de sesión se puede marcar `SameSite=Strict`.
 * **Toda la lógica de negocio está en el backend**: validaciones, transiciones de etapa, permisos, carpetas de CV, cálculo del puntaje de IA e indicadores. El frontend valida para dar una mejor experiencia, pero **el backend vuelve a validar todo**.

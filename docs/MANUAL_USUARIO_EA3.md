@@ -26,15 +26,15 @@ AquaData reúne en una sola aplicación todo el proceso de selección de AquaChi
 3. Filtra por **categoría** (familia de cargo) y por **modalidad** (Presencial, Híbrida o Remota). La lista se actualiza sola.
 4. Cada tarjeta muestra el cargo, la ubicación, la fecha de publicación, la renta y los cupos.
 
-![Portal público de ofertas](../Evidencia fotografica/Tercer Avance/01-portal.png)
+![Portal público de ofertas](../Evidencia%20fotografica/Tercer%20Avance/01-portal.png)
 
-![Filtro por categoría](../Evidencia fotografica/Tercer Avance/02-portal-filtro.png)
+![Filtro por categoría](../Evidencia%20fotografica/Tercer%20Avance/02-portal-filtro.png)
 
 ## 2.2 Ver el detalle
 
 Presiona **Ver detalle** para leer la descripción, las funciones principales, los requisitos, los beneficios, la renta, los cupos, la modalidad y la ubicación. El botón **Postular** está siempre visible a la derecha.
 
-![Detalle de una oferta](../Evidencia fotografica/Tercer Avance/03-oferta-detalle.png)
+![Detalle de una oferta](../Evidencia%20fotografica/Tercer%20Avance/03-oferta-detalle.png)
 
 ## 2.3 Postular con tu CV
 
@@ -52,13 +52,13 @@ Presiona **Ver detalle** para leer la descripción, las funciones principales, l
 | "El CV supera el tamaño máximo de 5 MB" | Comprime el PDF |
 | "Ya existe una postulación con este RUT para esta oferta" | Ya postulaste; no es necesario repetir |
 
-![Validaciones del formulario](../Evidencia fotografica/Tercer Avance/04-postular-errores.png)
+![Validaciones del formulario](../Evidencia%20fotografica/Tercer%20Avance/04-postular-errores.png)
 
-![Postulación enviada](../Evidencia fotografica/Tercer Avance/05-postulacion-ok.png)
+![Postulación enviada](../Evidencia%20fotografica/Tercer%20Avance/05-postulacion-ok.png)
 
 El portal se adapta al celular:
 
-![Portal en celular](../Evidencia fotografica/Tercer Avance/17-movil-portal.png){ width=35% }
+![Portal en celular](../Evidencia%20fotografica/Tercer%20Avance/17-movil-portal.png){ width=35% }
 
 # 3. Acceso interno
 
@@ -74,7 +74,7 @@ El portal se adapta al celular:
 
 Al entrar ves las solicitudes que creaste, con su **estado de referencia** (Pendiente, En proceso o Finalizada) y su etapa detallada. Un aviso verde indica cuándo hay informes listos para revisar.
 
-![Inicio del analista](../Evidencia fotografica/Tercer Avance/06-analista-inicio.png)
+![Inicio del analista](../Evidencia%20fotografica/Tercer%20Avance/06-analista-inicio.png)
 
 ## 4.2 Publicar ofertas laborales
 
@@ -83,9 +83,9 @@ Al entrar ves las solicitudes que creaste, con su **estado de referencia** (Pend
 3. Activa **Publicar en el portal al guardar**, o déjala como borrador.
 4. En el listado puedes **Editar**, **Publicar / Despublicar** y **Eliminar**. Eliminar solo está disponible si la oferta no tiene postulaciones; si las tiene, despublícala.
 
-![Listado de ofertas](../Evidencia fotografica/Tercer Avance/10-ofertas.png)
+![Listado de ofertas](../Evidencia%20fotografica/Tercer%20Avance/10-ofertas.png)
 
-![Validaciones de la oferta](../Evidencia fotografica/Tercer Avance/11-oferta-form-errores.png)
+![Validaciones de la oferta](../Evidencia%20fotografica/Tercer%20Avance/11-oferta-form-errores.png)
 
 ## 4.3 Revisar postulaciones y el CV
 
@@ -94,7 +94,7 @@ Al entrar ves las solicitudes que creaste, con su **estado de referencia** (Pend
 3. Presiona **Ver CV** para abrir el PDF. Solo funciona con sesión iniciada.
 4. Cambia el estado: Recibida → En revisión → Derivada a evaluación / No continúa.
 
-![Postulaciones recibidas](../Evidencia fotografica/Tercer Avance/07-postulaciones.png)
+![Postulaciones recibidas](../Evidencia%20fotografica/Tercer%20Avance/07-postulaciones.png)
 
 ## 4.4 Apoyo de IA (con revisión humana)
 
@@ -103,7 +103,7 @@ Al entrar ves las solicitudes que creaste, con su **estado de referencia** (Pend
 3. Lee la advertencia: la IA puede equivocarse y **no decide** contratar ni descartar.
 4. Escribe tu revisión y presiona **Registrar revisión**. Hasta entonces el análisis aparece como *Pendiente de revisión humana*.
 
-![Detalle de la postulación y apoyo de IA](../Evidencia fotografica/Tercer Avance/08-postulacion-detalle-ia.png)
+![Detalle de la postulación y apoyo de IA](../Evidencia%20fotografica/Tercer%20Avance/08-postulacion-detalle-ia.png)
 
 ## 4.5 Crear la solicitud de evaluación
 
@@ -112,7 +112,7 @@ Al entrar ves las solicitudes que creaste, con su **estado de referencia** (Pend
 
 La solicitud parte en **Evaluación recibida** (Pendiente), con la plantilla del informe y la pauta según la familia de cargo.
 
-![Solicitud creada](../Evidencia fotografica/Tercer Avance/09-solicitud-creada.png)
+![Solicitud creada](../Evidencia%20fotografica/Tercer%20Avance/09-solicitud-creada.png)
 
 ## 4.6 Confirmar el informe recibido
 
@@ -124,7 +124,7 @@ Cuando el evaluador envía el informe, la solicitud queda **Finalizada**. Ábrel
 
 Las solicitudes asignadas aparecen en columnas por etapa, como en el Planner, y cada tarjeta indica la acción siguiente.
 
-![Bandeja del evaluador](../Evidencia fotografica/Tercer Avance/12-evaluador-bandeja.png)
+![Bandeja del evaluador](../Evidencia%20fotografica/Tercer%20Avance/12-evaluador-bandeja.png)
 
 ## 5.2 Agendar, registrar la entrevista e informar
 
@@ -134,7 +134,7 @@ Las solicitudes asignadas aparecen en columnas por etapa, como en el Planner, y 
 4. Completa el informe por competencias (criterio, fortalezas y oportunidades), la categoría y la conclusión. Puedes **Guardar borrador**.
 5. Presiona **Enviar informe al analista**. Si detectas un error, usa **Reabrir informe para corregir** mientras el analista no lo haya recibido.
 
-![Entrevista realizada e informe](../Evidencia fotografica/Tercer Avance/13-evaluador-realizada.png)
+![Entrevista realizada e informe](../Evidencia%20fotografica/Tercer%20Avance/13-evaluador-realizada.png)
 
 # 6. Jefatura
 
@@ -142,15 +142,15 @@ Las solicitudes asignadas aparecen en columnas por etapa, como en el Planner, y 
 
 El tablero muestra las solicitudes **Pendientes, En proceso y Finalizadas**, los días promedio hasta el informe, las ofertas publicadas con sus cupos, las postulaciones recibidas, la carga por evaluador, las solicitudes por familia de cargo y los resultados de los informes.
 
-![Indicadores de Jefatura](../Evidencia fotografica/Tercer Avance/14-jefatura-dashboard.png)
+![Indicadores de Jefatura](../Evidencia%20fotografica/Tercer%20Avance/14-jefatura-dashboard.png)
 
 ## 6.2 Solicitudes y exportación
 
 En **Solicitudes** filtra por estado, etapa, familia o evaluador y presiona **Exportar a CSV** para abrir el listado en Excel. Por protección de datos, Jefatura no ve RUT ni contacto de los postulantes.
 
-![Solicitudes vistas por Jefatura](../Evidencia fotografica/Tercer Avance/16-jefatura-solicitudes.png)
+![Solicitudes vistas por Jefatura](../Evidencia%20fotografica/Tercer%20Avance/16-jefatura-solicitudes.png)
 
-![Acceso restringido a candidatos](../Evidencia fotografica/Tercer Avance/15-jefatura-sin-acceso.png)
+![Acceso restringido a candidatos](../Evidencia%20fotografica/Tercer%20Avance/15-jefatura-sin-acceso.png)
 
 ## 6.3 Usuarios y ofertas
 
