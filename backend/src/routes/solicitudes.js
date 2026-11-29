@@ -56,7 +56,7 @@ export function rutasSolicitudes({ db, almacenamiento }) {
       }
       const etapas = ETAPAS.filter((etapa) => ESTADO_GENERAL[etapa] === req.query.estadoGeneral)
       valores.push(etapas)
-      filtros.push(`s.estado = any($${valores.length})`)
+      filtros.push(`s.estado::text = any($${valores.length})`)
     }
     if (req.query.etapa) {
       if (!ETAPAS.includes(req.query.etapa)) throw errores.validacion({ etapa: 'Etapa no válida.' })
