@@ -4,7 +4,7 @@ import { ErrorApi } from './errores.js'
 // y envíos masivos al formulario público.
 export function limitarIntentos({ maximo, ventanaMs, mensaje }) {
   const intentos = new Map()
-  return (req, _res, next) => {
+  const middleware = (req, _res, next) => {
     const ahora = Date.now()
     const clave = req.ip ?? 'desconocido'
     const registro = intentos.get(clave)
@@ -16,4 +16,7 @@ export function limitarIntentos({ maximo, ventanaMs, mensaje }) {
     if (registro.cantidad > maximo) return next(new ErrorApi(429, 'DEMASIADOS_INTENTOS', mensaje))
     next()
   }
+  // Borra el contador de una IP (por ejemplo, después de un login correcto).
+  middleware.reiniciar = (req) => intentos.delete(req.ip ?? 'desconocido')
+  return middleware
 }

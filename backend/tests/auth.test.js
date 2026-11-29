@@ -75,6 +75,9 @@ describe('Límite de intentos de login', () => {
     const entorno = await crearEntorno({ env: { MAX_INTENTOS_LOGIN: '2' } })
     const intento = () => entorno.api().post('/api/auth/login').send({ correo: 'x@aquadata.cl', password: 'y' })
     await intento()
+    // Un login correcto reinicia el contador: los usuarios legítimos no quedan bloqueados.
+    await entorno.api().post('/api/auth/login').send({ correo: 'analista@aquadata.cl', password: CLAVE })
+    await intento()
     await intento()
     const res = await intento()
     expect(res.status).toBe(429)

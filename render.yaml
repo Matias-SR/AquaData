@@ -1,0 +1,31 @@
+# Despliegue en Render (plan gratuito): un solo servicio web.
+# El backend Express sirve la API en /api y el frontend React compilado (carpeta dist).
+services:
+  - type: web
+    name: aquadata
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build && cd backend && npm ci --omit=dev
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_DRIVER
+        value: postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: STORAGE_DRIVER
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: cvs
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash

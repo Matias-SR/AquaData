@@ -15,10 +15,13 @@ export function rutasAuth({ db, config, autenticar }) {
     path: '/',
   }
 
-  router.post('/login', limitarIntentos({
+  // Cuenta los intentos fallidos por IP; un login correcto reinicia el contador.
+  const limiteLogin = limitarIntentos({
     maximo: config.maxIntentosLogin, ventanaMs: 15 * 60 * 1000,
     mensaje: 'Demasiados intentos de inicio de sesión. Espera 15 minutos.',
-  }), async (req, res) => {
+  })
+
+  router.post('/login', limiteLogin, async (req, res) => {
     const correo = String(req.body?.correo ?? '').trim().toLowerCase()
     const password = String(req.body?.password ?? '')
     const detalles = {}
@@ -36,6 +39,7 @@ export function rutasAuth({ db, config, autenticar }) {
     if (!usuario || !claveCorrecta) throw errores.noAutenticado('Correo o contraseña incorrectos.')
     if (!usuario.activo) throw errores.noAutenticado('Tu usuario está desactivado. Contacta a Jefatura.')
 
+    limiteLogin.reiniciar(req)
     const token = firmarToken(usuario, { secreto: config.jwtSecreto, expiraEn: '8h' })
     res.cookie(COOKIE_SESION, token, { ...opcionesCookie, maxAge: OCHO_HORAS_MS })
     res.json({

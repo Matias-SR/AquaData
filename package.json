@@ -9,7 +9,11 @@
     "test:run": "vitest run",
     "coverage": "vitest run --coverage",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "backend": "npm --prefix backend run dev",
+    "test:backend": "npm --prefix backend run test:run",
+    "coverage:backend": "npm --prefix backend run coverage",
+    "start": "node backend/src/server.js"
   },
   "dependencies": {
     "bootstrap": "^5.3.3",
