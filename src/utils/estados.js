@@ -91,3 +91,30 @@ export function informeVacio(familia) {
     competencias: competenciasDe(familia).map((nombre) => ({ nombre, criterio: '', fortalezas: '', oportunidades: '' })),
   }
 }
+
+// ---------- EA3: estados de referencia, ofertas y postulaciones ----------
+// Estado de referencia de la pauta (Pendiente, En proceso, Finalizada) para cada etapa del Planner.
+export const ESTADOS_GENERALES = ['Pendiente', 'En proceso', 'Finalizada']
+export const ESTADO_GENERAL = {
+  'Evaluación recibida': 'Pendiente',
+  'Entrevista agendada': 'En proceso',
+  'Entrevista realizada': 'En proceso',
+  'Informe enviado': 'Finalizada',
+}
+export function estadoGeneral(etapa) {
+  return ESTADO_GENERAL[etapa] ?? 'Pendiente'
+}
+
+export const MODALIDADES = ['Presencial', 'Híbrida', 'Remota']
+export const ESTADOS_POSTULACION = ['Recibida', 'En revisión', 'Derivada a evaluación', 'No continúa']
+
+export function formatearPesos(valor) {
+  if (valor === null || valor === undefined || valor === '') return '—'
+  return Number(valor).toLocaleString('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 })
+}
+
+export function rangoSueldo(min, max) {
+  if (!min && !max) return 'A convenir'
+  if (min && max && min !== max) return `${formatearPesos(min)} – ${formatearPesos(max)}`
+  return formatearPesos(min || max)
+}

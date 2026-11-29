@@ -92,6 +92,6 @@ describe('Menú lateral en móvil', () => {
   it('muestra solo las opciones del rol que inició sesión', () => {
     renderLayout()
     const enlaces = within(menu()).getAllByRole('link').map((a) => a.textContent)
-    expect(enlaces).toEqual(['Mis solicitudes', 'Nueva solicitud', 'Candidatos', 'Todas las solicitudes'])
+    expect(enlaces).toEqual(['Mis solicitudes', 'Postulaciones', 'Ofertas laborales', 'Candidatos', 'Nueva solicitud', 'Todas las solicitudes'])
   })
 })

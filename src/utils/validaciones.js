@@ -73,3 +73,47 @@ export function validarInforme(d, fechaSolicitud) {
   if (faltantes) e.competencias = 'Completa criterio, fortalezas y oportunidades de cada competencia (mínimo 5 caracteres).'
   return e
 }
+
+// ---------- EA3: ofertas y postulación pública ----------
+const MODALIDADES_VALIDAS = ['Presencial', 'Híbrida', 'Remota']
+export const CV_TAMANO_MAXIMO = 5 * 1024 * 1024
+
+export function validarOferta(d) {
+  const e = {}
+  const largo = (v) => String(v ?? '').trim().length
+  if (largo(d.cargo) < 3) e.cargo = 'Indica el cargo de la oferta (mínimo 3 caracteres).'
+  if (!d.familiaCargo) e.familiaCargo = 'Selecciona la familia de cargo.'
+  if (!d.ubicacion) e.ubicacion = 'Selecciona la ubicación.'
+  if (!MODALIDADES_VALIDAS.includes(d.modalidad)) e.modalidad = 'Selecciona la modalidad.'
+  if (!Number.isInteger(Number(d.cupos)) || Number(d.cupos) < 1) e.cupos = 'Ingresa un número de cupos mayor a 0.'
+  if (largo(d.descripcion) < 20) e.descripcion = 'Describe la oferta (mínimo 20 caracteres).'
+  if (largo(d.funciones) < 10) e.funciones = 'Indica las funciones principales (mínimo 10 caracteres).'
+  if (largo(d.requisitos) < 10) e.requisitos = 'Indica los requisitos (mínimo 10 caracteres).'
+  if (largo(d.beneficios) < 5) e.beneficios = 'Indica los beneficios (mínimo 5 caracteres).'
+  const min = Number(d.sueldoMin)
+  const max = Number(d.sueldoMax)
+  if (!d.sueldoMin || !Number.isInteger(min) || min <= 0) e.sueldoMin = 'Ingresa el sueldo mínimo en pesos.'
+  if (!d.sueldoMax || !Number.isInteger(max) || max <= 0) e.sueldoMax = 'Ingresa el sueldo máximo en pesos.'
+  else if (!e.sueldoMin && max < min) e.sueldoMax = 'El sueldo máximo no puede ser menor que el mínimo.'
+  return e
+}
+
+export function validarArchivoCv(archivo) {
+  if (!archivo) return 'Adjunta tu CV en formato PDF.'
+  const esPdf = archivo.type === 'application/pdf' && /\.pdf$/i.test(archivo.name)
+  if (!esPdf) return 'El CV debe ser un archivo PDF.'
+  if (archivo.size > CV_TAMANO_MAXIMO) return 'El CV supera el tamaño máximo de 5 MB.'
+  return null
+}
+
+export function validarPostulacion(d) {
+  const e = {}
+  if (!d.rut || !rutValido(d.rut)) e.rut = 'Ingresa un RUT válido, por ejemplo 12.345.678-9.'
+  if (!d.nombre || d.nombre.trim().length < 3) e.nombre = 'Ingresa tu nombre completo.'
+  if (!d.correo || !REGEX_CORREO.test(d.correo.trim())) e.correo = 'Ingresa un correo válido, por ejemplo nombre@correo.cl.'
+  if (!d.telefono || !REGEX_TELEFONO.test(d.telefono.trim())) e.telefono = 'Usa un celular chileno, por ejemplo +56 9 1234 5678.'
+  const errorCv = validarArchivoCv(d.cv)
+  if (errorCv) e.cv = errorCv
+  if (!d.consentimiento) e.consentimiento = 'Debes aceptar el uso de tus datos para postular.'
+  return e
+}

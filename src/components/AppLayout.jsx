@@ -8,17 +8,20 @@ import Logo from './Logo.jsx'
 const MENU = {
   analista: [
     { to: '/', etiqueta: 'Mis solicitudes', end: true },
-    { to: '/solicitudes/nueva', etiqueta: 'Nueva solicitud', end: true },
+    { to: '/postulaciones', etiqueta: 'Postulaciones' },
+    { to: '/ofertas', etiqueta: 'Ofertas laborales' },
     { to: '/candidatos', etiqueta: 'Candidatos' },
+    { to: '/solicitudes/nueva', etiqueta: 'Nueva solicitud', end: true },
     { to: '/solicitudes', etiqueta: 'Todas las solicitudes', end: true },
   ],
   evaluador: [
     { to: '/', etiqueta: 'Mi bandeja', end: true },
-    { to: '/solicitudes', etiqueta: 'Todas las solicitudes', end: true },
+    { to: '/solicitudes', etiqueta: 'Mis solicitudes', end: true },
   ],
   jefatura: [
     { to: '/', etiqueta: 'Indicadores', end: true },
     { to: '/solicitudes', etiqueta: 'Solicitudes', end: true },
+    { to: '/ofertas', etiqueta: 'Ofertas laborales' },
     { to: '/usuarios', etiqueta: 'Administrar usuarios', end: true },
   ],
 }
@@ -109,7 +112,7 @@ export default function AppLayout() {
         </div>
       </aside>
       <main className="contenido">
-        {error && <Alert variant="danger">No fue posible cargar la información desde Supabase: {error}</Alert>}
+        {error && <Alert variant="danger">No fue posible cargar la información: {error}</Alert>}
         {loading ? <p className="text-secondary">Cargando información...</p> : <Outlet />}
       </main>
     </div>

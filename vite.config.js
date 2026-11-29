@@ -2,37 +2,31 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig(({ mode }) => {
-  // Sin prefijo VITE_ para que la clave NO llegue al navegador: solo la lee este proceso de Node.
+  // En desarrollo, todo /api va al backend Express (puerto 3000). Así el navegador habla con un solo
+  // origen y la cookie de sesión funciona igual que en producción, donde el backend sirve el frontend.
+  // El backend también reenvía /api/resend y /api/google-calendar agregando las claves en el servidor.
   const env = loadEnv(mode, process.cwd(), '')
+  const backend = env.VITE_BACKEND_URL || 'http://localhost:3000'
 
   return {
     plugins: [react()],
     server: {
       proxy: {
-        // El navegador llama a /api/resend/emails y Vite reenvía a https://api.resend.com/emails
-        // agregando la API key en el servidor (evita CORS y no expone la clave).
-        '/api/resend': {
-          target: 'https://api.resend.com',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/resend/, ''),
-          headers: { Authorization: `Bearer ${env.RESEND_API_KEY ?? ''}` },
-        },
-        // Google Calendar API v3: /api/google-calendar/calendars/primary/events -> /calendar/v3/calendars/<id>/events
-        // El Access Token y el ID del calendario salen del .env (sin prefijo VITE_, solo los lee este proceso).
-        '/api/google-calendar': {
-          target: 'https://www.googleapis.com',
-          changeOrigin: true,
-          rewrite: (path) => path
-            .replace(/^\/api\/google-calendar/, '/calendar/v3')
-            .replace('/calendars/primary/', `/calendars/${encodeURIComponent(env.GOOGLE_CALENDAR_ID || 'primary')}/`),
-          headers: { Authorization: `Bearer ${env.GOOGLE_ACCESS_TOKEN ?? ''}` },
-        },
+        '/api': { target: backend, changeOrigin: true },
       },
     },
     test: {
       environment: 'jsdom',
       globals: true,
       setupFiles: './src/setupTests.js',
+      // El backend tiene su propia suite (backend/vitest.config.js).
+      exclude: ['backend/**', 'node_modules/**', 'dist/**'],
+      coverage: {
+        include: ['src/**/*.{js,jsx}'],
+        exclude: ['src/main.jsx', 'src/**/__tests__/**', 'src/setupTests.js'],
+        reporter: ['text', 'html', 'json-summary'],
+        thresholds: { lines: 85 },
+      },
     },
   }
 })

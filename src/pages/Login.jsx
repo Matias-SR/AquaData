@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Alert, Button, Form, Spinner } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext.jsx'
 import Logo from '../components/Logo.jsx'
@@ -30,7 +30,7 @@ export default function Login() {
       await login(correo, clave)
       navigate('/')
     } catch (error) {
-      setErrorGeneral(error.message || 'No fue posible iniciar sesión. Revisa tus credenciales y tu perfil en Supabase.')
+      setErrorGeneral(error.message || 'No fue posible iniciar sesión. Revisa tus credenciales.')
     } finally {
       setEnviando(false)
     }
@@ -58,9 +58,10 @@ export default function Login() {
             {enviando ? <><Spinner size="sm" className="me-2" />Ingresando...</> : 'Ingresar'}
           </Button>
         </Form>
-        <p className="small text-secondary mt-4 mb-0">
+        <p className="small text-secondary mt-4 mb-2">
           Acceso exclusivo para usuarios habilitados por Jefatura.
         </p>
+        <p className="small mb-0">¿Buscas trabajo? <Link to="/empleos">Ver ofertas laborales de AquaChile</Link></p>
       </div>
     </div>
   )

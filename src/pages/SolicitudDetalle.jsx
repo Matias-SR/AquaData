@@ -4,6 +4,8 @@ import { Button, Col, Form, Row } from 'react-bootstrap'
 import { useData } from '../context/DataContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import EstadoBadge from '../components/EstadoBadge.jsx'
+import EstadoGeneralBadge from '../components/EstadoGeneralBadge.jsx'
+import { urlArchivo } from '../lib/api.js'
 import AlertaTemporal from '../components/AlertaTemporal.jsx'
 import InformeEditor from '../components/InformeEditor.jsx'
 import InformeVista from '../components/InformeVista.jsx'
@@ -221,7 +223,10 @@ export default function SolicitudDetalle() {
             {solicitud.cargo} · {solicitud.familiaCargo}
           </p>
         </div>
-        <EstadoBadge estado={estado} />
+        <div className="d-flex gap-2 align-items-center">
+          <EstadoGeneralBadge etapa={estado} />
+          <EstadoBadge estado={estado} />
+        </div>
       </div>
 
       <ol className="etapas" aria-label="Avance de la solicitud">
@@ -257,14 +262,18 @@ export default function SolicitudDetalle() {
               <dd>{candidato ? `${candidato.origen || '—'}${candidato.referido ? ' · referido' : ''} · ${candidato.ubicacion || '—'}` : '—'}</dd>
               <dt>RUT</dt><dd>{candidato?.rut || '—'}</dd>
               <dt>Contacto</dt>
-              <dd>{candidato ? `${candidato.correo} · ${candidato.telefono}` : '—'}</dd>
+              <dd>{candidato?.correo ? `${candidato.correo} · ${candidato.telefono}` : '—'}</dd>
               <dt>Aspectos a indagar</dt>
               <dd>{solicitud.observaciones || 'Sin indicaciones.'}</dd>
             </dl>
 
             <h3 className="h6 mt-4 mb-2">Carpeta del candidato</h3>
             <ul className="carpeta">
-              <li>{candidato?.cv || 'CV pendiente de vincular con Drive'}</li>
+              <li>
+                {solicitud.postulacionId && can('cv:descargar')
+                  ? <a href={urlArchivo(`/solicitudes/${solicitud.id}/cv`)} target="_blank" rel="noopener">Ver CV del portal (PDF privado)</a>
+                  : candidato?.cv || 'CV pendiente de vincular con Drive'}
+              </li>
               <li>{solicitud.plantillaInforme}</li>
               <li>{solicitud.pautaEntrevista}</li>
             </ul>
