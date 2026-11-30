@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Button, Form, Modal, Spinner, Table } from 'react-bootstrap'
-import { supabase } from '../../lib/supabaseClient.js'
+import { api } from '../../lib/api.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { validarUsuario } from '../../utils/validaciones.js'
 import AlertaTemporal from '../../components/AlertaTemporal.jsx'
@@ -26,26 +26,11 @@ export default function Usuarios() {
   const [form, setForm] = useState(vacio)
   const [errores, setErrores] = useState({})
 
-  // La función responde con estado HTTP 2xx solo cuando la acción resultó; cualquier otro estado llega como invokeError.
-  const llamarFuncion = async (payload) => {
-    const { data, error: invokeError } = await supabase.functions.invoke('usuarios', { body: payload })
-    if (invokeError) {
-      let detalle = invokeError.message || 'No se pudo conectar con la función de usuarios.'
-      try {
-        const respuesta = await invokeError.context?.json?.()
-        if (respuesta?.message) detalle = respuesta.message
-      } catch { /* Conserva el mensaje original si la respuesta no es JSON. */ }
-      throw new Error(detalle)
-    }
-    return data ?? {}
-  }
-
   const cargarUsuarios = useCallback(async () => {
     setCargando(true)
     setError('')
     try {
-      const data = await llamarFuncion({ action: 'list' })
-      setUsuarios(data.users ?? [])
+      setUsuarios(await api.get('/usuarios'))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -98,10 +83,10 @@ export default function Usuarios() {
     setMensaje('')
     try {
       if (editando) {
-        await llamarFuncion({ action: 'update', userId: editando.id, nombre: form.nombre, correo: form.correo, rol: form.rol })
+        await api.put(`/usuarios/${editando.id}`, { nombre: form.nombre, correo: form.correo, rol: form.rol, password: form.password || undefined })
         setMensaje('Los datos del usuario se actualizaron.')
       } else {
-        await llamarFuncion({ action: 'create', nombre: form.nombre, correo: form.correo, rol: form.rol, password: form.password })
+        await api.post('/usuarios', { nombre: form.nombre, correo: form.correo, rol: form.rol, password: form.password })
         setMensaje('El usuario se creó correctamente. Ya puede iniciar sesión.')
       }
       setMostrar(false)
@@ -120,8 +105,8 @@ export default function Usuarios() {
     setError('')
     setMensaje('')
     try {
-      const data = await llamarFuncion({ action: 'set_active', userId: u.id, activo })
-      setMensaje(data.message ?? (activo ? 'Usuario activado.' : 'Usuario desactivado.'))
+      await api.patch(`/usuarios/${u.id}/activo`, { activo })
+      setMensaje(activo ? 'Usuario activado.' : 'Usuario desactivado.')
       await cargarUsuarios()
     } catch (err) {
       setError(err.message)

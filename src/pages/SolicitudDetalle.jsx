@@ -4,6 +4,8 @@ import { Button, Col, Form, Row } from 'react-bootstrap'
 import { useData } from '../context/DataContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import EstadoBadge from '../components/EstadoBadge.jsx'
+import EstadoGeneralBadge from '../components/EstadoGeneralBadge.jsx'
+import { urlArchivo } from '../lib/api.js'
 import AlertaTemporal from '../components/AlertaTemporal.jsx'
 import InformeEditor from '../components/InformeEditor.jsx'
 import InformeVista from '../components/InformeVista.jsx'
@@ -11,6 +13,9 @@ import { ESTADOS, formatearFecha, formatearHora, hoyISO } from '../utils/estados
 import { puedeEditarSolicitud } from '../utils/flujo.js'
 import { validarEntrevista } from '../utils/validaciones.js'
 import { useMensajeNavegacion } from '../hooks/useMensajeNavegacion.js'
+import { notificarInformeEnviado } from '../services/resendService.js'
+import { generarInformePdf } from '../utils/informePdf.js'
+import { agendarCita } from '../services/googleCalendarService.jsx'
 
 const exito = (texto) => ({ variant: 'success', texto })
 const fallo = (texto) => ({ variant: 'danger', texto })
@@ -26,6 +31,7 @@ export default function SolicitudDetalle() {
     ? { ...solicitud.entrevista, hora: solicitud.entrevista.hora ? formatearHora(solicitud.entrevista.hora) : '' }
     : { fecha: hoyISO(), hora: '' })
   const [errores, setErrores] = useState({})
+  const [calendarioCreado, setCalendarioCreado] = useState(false)
   const [mensaje, setMensaje] = useState(mensajeInicial ? exito(mensajeInicial) : null)
 
   if (!solicitud) {
@@ -48,7 +54,23 @@ export default function SolicitudDetalle() {
     const e = validarEntrevista(entrevista, solicitud.fechaSolicitud)
     setErrores(e)
     if (Object.keys(e).length) return
-    try { await actualizarSolicitud(solicitud.id, { entrevista, estado: 'Entrevista agendada' }); setMensaje(exito('Entrevista agendada. La solicitud pasó a la etapa Entrevista agendada.')) } catch (error) { setMensaje(fallo(`No fue posible guardar: ${error.message}`)) }
+    try { await actualizarSolicitud(solicitud.id, { entrevista, estado: 'Entrevista agendada' }); setCalendarioCreado(false); setMensaje(exito('Entrevista agendada. La solicitud pasó a la etapa Entrevista agendada.')) } catch (error) { setMensaje(fallo(`No fue posible guardar: ${error.message}`)) }
+  }
+
+  // Usa la entrevista ya guardada (no lo que esté escrito en el formulario) para que el calendario refleje lo agendado.
+  const agregarACalendario = async () => {
+    try {
+      await agendarCita({
+        candidato: candidato?.nombre ?? 'Candidato',
+        cargo: solicitud.cargo,
+        familiaCargo: solicitud.familiaCargo,
+        evaluador: solicitud.responsable,
+        fecha: solicitud.entrevista?.fecha,
+        hora: solicitud.entrevista?.hora,
+      })
+      setCalendarioCreado(true)
+      setMensaje(exito('Entrevista agregada a Google Calendar.'))
+    } catch (error) { setMensaje(fallo(`No fue posible agregarla a Google Calendar: ${error.message}`)) }
   }
 
   const marcarRealizada = async () => {
@@ -62,6 +84,22 @@ export default function SolicitudDetalle() {
   const enviarInforme = async (informe) => {
     await actualizarSolicitud(solicitud.id, { informe, estado: 'Informe enviado', fechaEnvio: hoyISO(), informeRecibido: false })
     setMensaje(exito('Informe enviado al analista.'))
+  }
+
+  const notificarAnalista = async () => {
+    try {
+      const adjunto = await generarInformePdf({ informe: solicitud.informe, candidato, solicitud })
+      await notificarInformeEnviado({
+        adjunto,
+        analista: solicitud.creadaPor,
+        correoAnalista: solicitud.creadaPorCorreo,
+        candidato: candidato?.nombre ?? 'Candidato',
+        cargo: solicitud.cargo,
+        evaluador: solicitud.responsable,
+        fechaEnvio: formatearFecha(solicitud.fechaEnvio),
+      })
+      setMensaje(exito('Aviso enviado por correo al analista, con el informe en PDF adjunto.'))
+    } catch (error) { setMensaje(fallo(`No fue posible enviar el correo: ${error.message}`)) }
   }
 
   const reabrirInforme = async () => {
@@ -110,6 +148,11 @@ export default function SolicitudDetalle() {
             <div className="d-flex flex-wrap gap-2 mt-3">
               <Button onClick={agendar}>{estado === 'Evaluación recibida' ? 'Agendar entrevista' : 'Reagendar entrevista'}</Button>
               {estado === 'Entrevista agendada' && (
+                <Button variant="outline-primary" onClick={agregarACalendario} disabled={calendarioCreado}>
+                  {calendarioCreado ? 'Agregada a Google Calendar' : 'Agregar a Google Calendar'}
+                </Button>
+              )}
+              {estado === 'Entrevista agendada' && (
                 <Button variant="outline-secondary" onClick={marcarRealizada}>
                   Marcar entrevista como realizada
                 </Button>
@@ -124,9 +167,12 @@ export default function SolicitudDetalle() {
       return (
         <>
           <p className="mb-3">El informe fue enviado el {formatearFecha(solicitud.fechaEnvio)}. Si detectas un error, puedes reabrirlo.</p>
-          <Button variant="outline-secondary" onClick={reabrirInforme}>
-            Reabrir informe para corregir
-          </Button>
+          <div className="d-flex flex-wrap gap-2">
+            <Button onClick={notificarAnalista}>Notificar al analista por correo</Button>
+            <Button variant="outline-secondary" onClick={reabrirInforme}>
+              Reabrir informe para corregir
+            </Button>
+          </div>
         </>
       )
     }
@@ -177,7 +223,10 @@ export default function SolicitudDetalle() {
             {solicitud.cargo} · {solicitud.familiaCargo}
           </p>
         </div>
-        <EstadoBadge estado={estado} />
+        <div className="d-flex gap-2 align-items-center">
+          <EstadoGeneralBadge etapa={estado} />
+          <EstadoBadge estado={estado} />
+        </div>
       </div>
 
       <ol className="etapas" aria-label="Avance de la solicitud">
@@ -213,14 +262,18 @@ export default function SolicitudDetalle() {
               <dd>{candidato ? `${candidato.origen || '—'}${candidato.referido ? ' · referido' : ''} · ${candidato.ubicacion || '—'}` : '—'}</dd>
               <dt>RUT</dt><dd>{candidato?.rut || '—'}</dd>
               <dt>Contacto</dt>
-              <dd>{candidato ? `${candidato.correo} · ${candidato.telefono}` : '—'}</dd>
+              <dd>{candidato?.correo ? `${candidato.correo} · ${candidato.telefono}` : '—'}</dd>
               <dt>Aspectos a indagar</dt>
               <dd>{solicitud.observaciones || 'Sin indicaciones.'}</dd>
             </dl>
 
             <h3 className="h6 mt-4 mb-2">Carpeta del candidato</h3>
             <ul className="carpeta">
-              <li>{candidato?.cv || 'CV pendiente de vincular con Drive'}</li>
+              <li>
+                {solicitud.postulacionId && can('cv:descargar')
+                  ? <a href={urlArchivo(`/solicitudes/${solicitud.id}/cv`)} target="_blank" rel="noopener">Ver CV del portal (PDF privado)</a>
+                  : candidato?.cv || 'CV pendiente de vincular con Drive'}
+              </li>
               <li>{solicitud.plantillaInforme}</li>
               <li>{solicitud.pautaEntrevista}</li>
             </ul>

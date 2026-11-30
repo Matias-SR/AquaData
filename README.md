@@ -2,7 +2,40 @@
 
 MVP web para registrar postulantes, solicitar evaluaciones psicolaborales y hacer seguimiento de cada evaluación hasta la entrega del informe.
 
-Evaluación Parcial 2 · DSY1104 Desarrollo Full Stack II · Duoc UC.
+Evaluación Parcial 2 y 3 · DSY1104 Desarrollo Full Stack II · Duoc UC.
+
+## Evaluación Parcial 3 · Integración Full Stack (lo nuevo)
+
+| | |
+|---|---|
+| **Backend monolítico** | Node.js + Express en [`backend/`](backend/), conectado a PostgreSQL (Supabase). Toda la lógica de negocio vive aquí. |
+| **API REST + Swagger** | CRUD con validaciones y errores uniformes. Documentación en **`/api/docs`**. |
+| **JWT** | Login propio con bcrypt, token de 8 h en cookie `httpOnly`/`SameSite=Strict` y permisos verificados en cada endpoint. |
+| **Ofertas laborales** | Panel para crear, editar, publicar, despublicar y eliminar ofertas. |
+| **Portal público** | `/empleos`: búsqueda, filtros por categoría y modalidad, detalle y botón **Postular**, sin login. |
+| **CV privado** | Postulación con PDF (máximo 5 MB) guardado en la carpeta `<Nombre>_<uuid>`, sin URL pública. |
+| **IA (Gemini)** | Resumen, preguntas de entrevista y puntaje orientativo con criterios ponderados y **revisión humana obligatoria**. |
+| **Estados** | Pendiente / En proceso / Finalizada sobre las etapas del Planner. |
+| **Pruebas** | Frontend 185 (94 % de líneas) · Backend 72 (97,9 % de líneas). |
+
+Documentos de la EA3: [Documento técnico](docs/DOCUMENTO_TECNICO_EA3.md) · [Manual de usuario](docs/MANUAL_USUARIO_EA3.md) · [Informe de pruebas](docs/INFORME_PRUEBAS_EA3.md)
+
+### Levantar el proyecto (EA3)
+
+```bash
+# Terminal 1 · backend
+cd backend
+npm install
+cp .env.example .env    # completar JWT_SECRET, DEMO_PASSWORD, GEMINI_API_KEY y la base de datos
+npm run seed            # datos ficticios de demo
+npm run dev             # http://localhost:3000/api  ·  Swagger: http://localhost:3000/api/docs
+
+# Terminal 2 · frontend (raíz del repositorio)
+npm install
+npm run dev             # http://localhost:5173  ·  Portal público: http://localhost:5173/empleos
+```
+
+Pruebas: `npm run coverage` (frontend) y `npm run coverage:backend` (backend). Despliegue: [`render.yaml`](render.yaml).
 
 ## Integrantes
 

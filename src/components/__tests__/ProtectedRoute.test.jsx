@@ -5,7 +5,6 @@ import ProtectedRoute from '../ProtectedRoute.jsx'
 
 // Se usa la tabla de permisos real (tienePermiso); solo se simula quién inició sesión.
 const { sesion } = vi.hoisted(() => ({ sesion: { usuario: null, cargando: false } }))
-vi.mock('../../lib/supabaseClient.js', () => ({ supabase: {} }))
 vi.mock('../../context/AuthContext.jsx', async (importOriginal) => {
   const original = await importOriginal()
   return {

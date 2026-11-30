@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import JefaturaInicio from '../inicio/JefaturaInicio.jsx'
 
-const { datos } = vi.hoisted(() => ({ datos: { candidatos: [], solicitudes: [] } }))
+const { datos } = vi.hoisted(() => ({ datos: { candidatos: [], solicitudes: [], ofertas: [] } }))
 vi.mock('../../context/DataContext.jsx', () => ({ useData: () => datos }))
 
 const SOLICITUDES = [
@@ -33,14 +33,22 @@ describe('Indicadores de Jefatura', () => {
   beforeEach(() => {
     datos.candidatos = [{ id: 10 }, { id: 20 }, { id: 30 }]
     datos.solicitudes = SOLICITUDES
+    datos.ofertas = [
+      { id: 'o1', publicada: true, cupos: 2, totalPostulaciones: 3 },
+      { id: 'o2', publicada: false, cupos: 1, totalPostulaciones: 0 },
+    ]
   })
 
   it('muestra los totales del proceso en las tarjetas de indicadores', () => {
     renderIndicadores()
     expect(within(tarjeta('Solicitudes en total')).getByText('4')).toBeInTheDocument()
-    expect(within(tarjeta('Solicitudes en total')).getByText('3 candidatos registrados')).toBeInTheDocument()
-    expect(within(tarjeta('En curso')).getByText('2')).toBeInTheDocument()
-    expect(within(tarjeta('Informes enviados')).getByText('2')).toBeInTheDocument()
+    expect(within(tarjeta('Solicitudes en total')).getByText('3 candidatos evaluados')).toBeInTheDocument()
+    // Estados de referencia de la pauta: Pendiente, En proceso y Finalizada.
+    expect(within(tarjeta('Pendientes')).getByText('1')).toBeInTheDocument()
+    expect(within(tarjeta('En proceso')).getByText('1')).toBeInTheDocument()
+    expect(within(tarjeta('Finalizadas')).getByText('2')).toBeInTheDocument()
+    expect(within(tarjeta('Ofertas publicadas')).getByText('2 cupos abiertos')).toBeInTheDocument()
+    expect(within(tarjeta('Postulaciones recibidas')).getByText('3')).toBeInTheDocument()
     // (6 + 9) / 2 días desde la solicitud hasta el envío
     expect(within(tarjeta('Días promedio hasta el informe')).getByText('7.5')).toBeInTheDocument()
   })
@@ -75,6 +83,7 @@ describe('Indicadores de Jefatura', () => {
   it('muestra estados vacíos y un guion en el promedio cuando no hay solicitudes', () => {
     datos.candidatos = []
     datos.solicitudes = []
+    datos.ofertas = []
     renderIndicadores()
 
     expect(within(tarjeta('Solicitudes en total')).getByText('0')).toBeInTheDocument()

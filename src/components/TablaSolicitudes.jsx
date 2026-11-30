@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Table } from 'react-bootstrap'
 import { useData } from '../context/DataContext.jsx'
 import EstadoBadge from './EstadoBadge.jsx'
+import EstadoGeneralBadge from './EstadoGeneralBadge.jsx'
 import EmptyState from './EmptyState.jsx'
 import { formatearFecha } from '../utils/estados.js'
 
@@ -25,6 +26,7 @@ export default function TablaSolicitudes({ solicitudes, mostrarResponsable = tru
             <th>Familia</th>
             <th>Solicitada</th>
             {mostrarResponsable && <th>Responsable</th>}
+            <th>Estado</th>
             <th>Etapa</th>
           </tr>
         </thead>
@@ -38,11 +40,12 @@ export default function TablaSolicitudes({ solicitudes, mostrarResponsable = tru
                     {candidato?.nombre ?? 'Postulante no disponible'}
                   </Link>
                 </td>
-                <td>{candidato?.rut ?? '—'}</td>
+                <td>{candidato?.rut || '—'}</td>
                 <td>{s.cargo}</td>
                 <td>{s.familiaCargo}</td>
                 <td>{formatearFecha(s.fechaSolicitud)}</td>
                 {mostrarResponsable && <td>{s.responsable}</td>}
+                <td><EstadoGeneralBadge etapa={s.estado} /></td>
                 <td>
                   <EstadoBadge estado={s.estado} />
                   {s.estado === 'Informe enviado' && s.informeRecibido && <span className="small text-secondary ms-2">recibido</span>}

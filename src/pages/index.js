@@ -15,3 +15,13 @@ export { default as EvaluadorInicio } from './inicio/EvaluadorInicio.jsx'
 export { default as JefaturaInicio } from './inicio/JefaturaInicio.jsx'
 
 export { default as Usuarios } from './jefatura/Usuarios.jsx'
+
+// EA3: portal público, ofertas y postulaciones.
+export { default as PortalLayout } from './publico/PortalLayout.jsx'
+export { default as Portal } from './publico/Portal.jsx'
+export { default as OfertaPublica } from './publico/OfertaPublica.jsx'
+export { default as Postular } from './publico/Postular.jsx'
+export { default as Ofertas } from './ofertas/Ofertas.jsx'
+export { default as OfertaForm } from './ofertas/OfertaForm.jsx'
+export { default as Postulaciones } from './postulaciones/Postulaciones.jsx'
+export { default as PostulacionDetalle } from './postulaciones/PostulacionDetalle.jsx'

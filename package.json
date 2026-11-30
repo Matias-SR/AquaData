@@ -9,15 +9,20 @@
     "test:run": "vitest run",
     "coverage": "vitest run --coverage",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "backend": "npm --prefix backend run dev",
+    "test:backend": "npm --prefix backend run test:run",
+    "coverage:backend": "npm --prefix backend run coverage",
+    "start": "node backend/src/server.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
     "bootstrap": "^5.3.3",
+    "jspdf": "^4.2.1",
     "react": "^18.3.1",
     "react-bootstrap": "^2.10.5",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "react-router-dom": "^6.26.2",
+    "resend": "^6.38.1"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",

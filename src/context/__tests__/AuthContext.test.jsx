@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { tienePermiso } from '../AuthContext.jsx'
 
-vi.mock('../../lib/supabaseClient.js', () => ({ supabase: {} }))
 
 describe('tienePermiso', () => {
   it.each([

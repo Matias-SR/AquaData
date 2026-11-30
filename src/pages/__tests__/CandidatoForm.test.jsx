@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import CandidatoForm from '../CandidatoForm.jsx'
 
 // El formulario nunca debe tocar la base real: se reemplazan Supabase y el contexto de datos.
-vi.mock('../../lib/supabaseClient.js', () => ({ supabase: {} }))
 
 const { agregarCandidato } = vi.hoisted(() => ({ agregarCandidato: vi.fn() }))
 vi.mock('../../context/DataContext.jsx', () => ({

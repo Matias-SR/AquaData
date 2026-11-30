@@ -11,12 +11,26 @@ import {
   SolicitudDetalle,
   Usuarios,
   NoEncontrada,
+  PortalLayout,
+  Portal,
+  OfertaPublica,
+  Postular,
+  Ofertas,
+  OfertaForm,
+  Postulaciones,
+  PostulacionDetalle,
 } from './pages/index.js'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {/* Portal público: no requiere iniciar sesión */}
+      <Route path="/empleos" element={<PortalLayout />}>
+        <Route index element={<Portal />} />
+        <Route path=":id" element={<OfertaPublica />} />
+        <Route path=":id/postular" element={<Postular />} />
+      </Route>
       <Route
         element={
           <ProtectedRoute>
@@ -67,6 +81,11 @@ export default function App() {
           }
         />
         <Route path="solicitudes/:id" element={<SolicitudDetalle />} />
+        <Route path="ofertas" element={<ProtectedRoute permiso="ofertas:gestionar"><Ofertas /></ProtectedRoute>} />
+        <Route path="ofertas/nueva" element={<ProtectedRoute permiso="ofertas:gestionar"><OfertaForm /></ProtectedRoute>} />
+        <Route path="ofertas/:id/editar" element={<ProtectedRoute permiso="ofertas:gestionar"><OfertaForm /></ProtectedRoute>} />
+        <Route path="postulaciones" element={<ProtectedRoute permiso="postulaciones:ver"><Postulaciones /></ProtectedRoute>} />
+        <Route path="postulaciones/:id" element={<ProtectedRoute permiso="postulaciones:ver"><PostulacionDetalle /></ProtectedRoute>} />
         <Route
           path="usuarios"
           element={
