@@ -101,6 +101,8 @@ describe('Errores del servicio de IA', () => {
     expect((await analizarCon({ iaFetch: respuestaGemini({}, 429) })).res.body.mensaje).toMatch(/429/)
     expect((await analizarCon({ iaFetch: respuestaGemini('no es json') })).res.body.mensaje).toMatch(/formato inesperado/)
     expect((await analizarCon({ iaFetch: async () => { throw new Error('red') } })).res.status).toBe(503)
+    const lenta = async () => { throw Object.assign(new Error('timeout'), { name: 'TimeoutError' }) }
+    expect((await analizarCon({ iaFetch: lenta })).res.body.mensaje).toMatch(/tardó demasiado/)
   })
 
   it('avisa cuando el CV no tiene texto legible', async () => {

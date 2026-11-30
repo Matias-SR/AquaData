@@ -85,7 +85,7 @@ export function calcularPuntaje(criteriosIa) {
   return { puntaje, criterios: detalle }
 }
 
-export function crearServicioIa({ apiKey, modelo = 'gemini-2.5-flash', fetchImpl = fetch } = {}) {
+export function crearServicioIa({ apiKey, modelo = 'gemini-2.5-flash', fetchImpl = fetch, tiempoMaximoMs = 60000 } = {}) {
   return {
     modelo,
     configurado: !!apiKey,
@@ -100,12 +100,17 @@ export function crearServicioIa({ apiKey, modelo = 'gemini-2.5-flash', fetchImpl
         respuesta = await fetchImpl(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          // Si Gemini no responde en 60 s se corta la espera y la pantalla muestra un mensaje claro.
+          signal: AbortSignal.timeout(tiempoMaximoMs),
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: construirPrompt({ oferta, textoCv }) }] }],
             generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: ESQUEMA_RESPUESTA },
           }),
         })
-      } catch {
+      } catch (error) {
+        if (error?.name === 'TimeoutError') {
+          throw errores.servicio('La IA tardó demasiado en responder. Intenta nuevamente en unos segundos.')
+        }
         throw errores.servicio('No fue posible conectar con el servicio de IA. Intenta en unos minutos.')
       }
       const cuerpo = await respuesta.json().catch(() => ({}))
