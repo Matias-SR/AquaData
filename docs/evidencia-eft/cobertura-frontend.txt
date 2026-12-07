@@ -1,0 +1,76 @@
+
+ RUN  v5.0.5 /home/claude/aq
+      Coverage enabled with v8
+
+Not implemented: navigation to another Document
+
+ Test Files  25 passed (25)
+      Tests  194 passed (194)
+   Start at  20:26:45
+   Duration  32.66s (tests 44%, environment 36%, import 8%, setup 6%, worker 3%, transform 3%)
+
+Environment  jsdom was created 25 times · 10.53s total, 36% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   92.84 |    83.03 |   90.05 |   94.54 |                   
+ src/components    |   93.77 |    83.33 |   95.71 |    94.7 |                   
+  ...isIaPanel.jsx |   95.23 |      100 |     100 |      95 | 23                
+  AppLayout.jsx    |   88.46 |       75 |   88.88 |    92.3 | 81-83             
+  ...coraPanel.jsx |   90.62 |       75 |     100 |   88.88 | 20-21,38          
+  CarpetaPanel.jsx |   97.95 |    91.17 |     100 |   97.43 | 22                
+  ...rmeEditor.jsx |    92.1 |    93.75 |   93.33 |   95.83 | 48                
+  InformeVista.jsx |   66.66 |       50 |   66.66 |   66.66 | 18                
+  ...ntrevista.jsx |   89.74 |    61.76 |   94.73 |   90.47 | 28,42-43,62-64    
+  ...Solicitud.jsx |   92.85 |       75 |   85.71 |   91.66 | 17                
+  ReservaPanel.jsx |   97.22 |     84.9 |     100 |   96.66 | 50                
+  Tutorial.jsx     |   95.12 |     87.5 |     100 |     100 | 46,56,64          
+ src/context       |   95.65 |    72.81 |   96.22 |   95.86 |                   
+  AuthContext.jsx  |     100 |    71.42 |     100 |     100 | 60-62,99          
+  DataContext.jsx  |    94.4 |    73.03 |   95.12 |   94.44 | 87,105-107,137    
+ src/lib           |   93.33 |    93.75 |      90 |   96.15 |                   
+  api.js           |   93.33 |    93.75 |      90 |   96.15 | 29                
+ src/pages         |   89.49 |    73.89 |   82.02 |   93.07 |                   
+  ...idatoForm.jsx |   88.09 |    75.75 |      80 |   94.28 | 43,88             
+  Candidatos.jsx   |   84.21 |    66.66 |      70 |    87.5 | 35-37             
+  Login.jsx        |      95 |       96 |   77.77 |   93.93 | 75,97             
+  ...udDetalle.jsx |    92.1 |    92.77 |   89.47 |   95.16 | 42,63,160         
+  ...citudForm.jsx |   85.18 |    46.29 |   86.66 |   88.63 | 30,53-60,68,146   
+  Solicitudes.jsx  |   86.84 |    53.57 |   79.16 |   94.11 | 31,58             
+ src/pages/gestion |   88.96 |    87.23 |   83.63 |   94.59 |                   
+  Agenda.jsx       |   88.88 |    81.81 |    87.5 |     100 | 26,48,55          
+  Kanban.jsx       |   89.09 |    87.75 |    82.5 |   92.85 | ...40,188-197,211 
+  ...icaciones.jsx |   88.23 |    90.47 |   85.71 |     100 | 19,30             
+ src/pages/inicio  |   98.03 |     87.5 |   96.77 |   97.61 |                   
+  ...staInicio.jsx |     100 |       75 |     100 |     100 | 16,33             
+  ...dorInicio.jsx |   91.66 |    88.88 |   85.71 |      90 | 27                
+  ...uraInicio.jsx |     100 |     91.3 |     100 |     100 | 106,159           
+ ...pages/jefatura |   86.59 |    73.68 |   73.91 |   90.69 |                   
+  Usuarios.jsx     |   86.59 |    73.68 |   73.91 |   90.69 | ...68,112,126-133 
+ src/pages/ofertas |   87.36 |    85.18 |   80.64 |   86.74 |                   
+  OfertaForm.jsx   |    90.9 |    82.97 |      90 |   91.89 | 54-55,106         
+  Ofertas.jsx      |   84.31 |    88.23 |   76.19 |    82.6 | ...73,127,140-149 
+ .../postulaciones |   90.54 |    84.84 |      84 |   90.62 |                   
+  ...onDetalle.jsx |   89.83 |    86.36 |   81.25 |      90 | 38,48,71,89-107   
+  ...ulaciones.jsx |   93.33 |    81.81 |   88.88 |   92.85 | 32                
+ src/pages/publico |   96.22 |    81.81 |   92.85 |   97.67 |                   
+  ...taPublica.jsx |     100 |       75 |     100 |     100 | 51-53             
+  Portal.jsx       |   95.23 |    79.16 |   92.85 |   96.77 | 28                
+  Postular.jsx     |      96 |    86.95 |   88.88 |   97.67 | 26                
+ src/templates     |     100 |       50 |     100 |     100 |                   
+  index.js         |     100 |       50 |     100 |     100 | 4                 
+ src/utils         |   97.61 |    93.62 |     100 |   99.42 |                   
+  estados.js       |   91.89 |       75 |     100 |   96.87 | 119               
+  validaciones.js  |    98.3 |    95.73 |     100 |     100 | ...13,125,130,150 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 92.84% ( 1610/1734 )
+Branches     : 83.03% ( 1101/1326 )
+Functions    : 90.05% ( 480/533 )
+Lines        : 94.54% ( 1299/1374 )
+================================================================================

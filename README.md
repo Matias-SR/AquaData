@@ -2,9 +2,34 @@
 
 MVP web para registrar postulantes, solicitar evaluaciones psicolaborales y hacer seguimiento de cada evaluación hasta la entrega del informe.
 
-Evaluación Parcial 2 y 3 · DSY1104 Desarrollo Full Stack II · Duoc UC.
+Evaluación Parcial 2, 3 y Evaluación Final Transversal · DSY1104 Desarrollo Full Stack II · Duoc UC.
 
-## Evaluación Parcial 3 · Integración Full Stack (lo nuevo)
+## Evaluación Final Transversal (versión final)
+
+| | |
+|---|---|
+| **Correos con Resend** | 7 avisos enviados desde el backend (confirmación, nueva postulación, asignación, agenda, reprogramación, avance, informe, rechazo o cierre) con plantillas y **registro de resultados y errores** (`/notificaciones`). Nunca se adjuntan CV ni informes. |
+| **Google Calendar + Meet** | La entrevista se agenda con un evento real con **enlace de Meet** e invitados; la reserva queda guardada y se puede **consultar, verificar y reprogramar** sin duplicar el evento. |
+| **Carpeta privada** | `<Nombre>_<código>` con **CV, informe psicolaboral (PDF), notas en tiempo real y transcripción autorizada**. |
+| **Kanban y bitácora** | Pendiente → En proceso → Finalizada con acciones reales, **plazos**, **casos atrasados** y bitácora con autor y fecha. |
+| **Jefatura** | Panel **de solo consulta** con filtros por evaluador y período, carga de trabajo, atrasos y gráficos. |
+| **Ofertas** | Borrador, publicada, despublicada y **cerrada** (falta de cupos o decisión administrativa), con fechas y vacantes. |
+| **Acceso** | Dominio **@aquachile.cl** y **Microsoft Entra ID simulado** (OpenID Connect). |
+| **Tutorial guiado** | Recorrido por rol la primera vez que se entra (botón **Tutorial**). |
+| **Pruebas** | Frontend **194** pruebas (94,5 % de líneas) · Backend **99** pruebas (98,5 % de líneas). |
+
+Documentos de la EFT: [Informe técnico](docs/DOCUMENTO_TECNICO_EFT.md) · [Manual de usuario](docs/MANUAL_USUARIO_EFT.md) · [Informe de pruebas](docs/INFORME_PRUEBAS_EFT.md) · [Registro de correcciones](docs/REGISTRO_CORRECCIONES.md) · [Plan de mantenimiento](docs/PLAN_MANTENIMIENTO.md) · [Guía de Google Calendar](docs/GUIA_GOOGLE_CALENDAR.md)
+
+```bash
+cd backend && npm install && cp .env.example .env   # completar valores (ver docs/GUIA_GOOGLE_CALENDAR.md)
+npm run migrar && npm run seed && npm run dev       # API: http://localhost:3000/api · Swagger: /api/docs
+# en otra terminal, desde la raíz:
+npm install && npm run dev                          # http://localhost:5173
+```
+
+Cuentas ficticias: `analista@aquachile.cl`, `evaluador@aquachile.cl`, `evaluador2@aquachile.cl` y `jefatura@aquachile.cl` (contraseña: `DEMO_PASSWORD`).
+
+## Evaluación Parcial 3 · Integración Full Stack
 
 | | |
 |---|---|
