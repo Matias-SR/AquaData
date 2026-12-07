@@ -10,6 +10,7 @@ vi.mock('../../context/AuthContext.jsx', () => ({
 vi.mock('../../context/DataContext.jsx', () => ({ useData: () => ({ error: '', loading: false }) }))
 
 function renderLayout() {
+  window.localStorage.setItem('aquadata_tutorial_a1', 'si')
   render(
     <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
@@ -92,6 +93,6 @@ describe('Menú lateral en móvil', () => {
   it('muestra solo las opciones del rol que inició sesión', () => {
     renderLayout()
     const enlaces = within(menu()).getAllByRole('link').map((a) => a.textContent)
-    expect(enlaces).toEqual(['Mis solicitudes', 'Postulaciones', 'Ofertas laborales', 'Candidatos', 'Nueva solicitud', 'Todas las solicitudes'])
+    expect(enlaces).toEqual(['Mis solicitudes', 'Tablero Kanban', 'Postulaciones', 'Ofertas laborales', 'Candidatos', 'Nueva solicitud', 'Todas las solicitudes', 'Agenda de entrevistas', 'Correos enviados'])
   })
 })

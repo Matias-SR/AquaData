@@ -4,27 +4,39 @@ import { Alert, Button } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useData } from '../context/DataContext.jsx'
 import Logo from './Logo.jsx'
+import Tutorial, { tutorialVisto } from './Tutorial.jsx'
 
 const MENU = {
   analista: [
     { to: '/', etiqueta: 'Mis solicitudes', end: true },
+    { to: '/kanban', etiqueta: 'Tablero Kanban' },
     { to: '/postulaciones', etiqueta: 'Postulaciones' },
     { to: '/ofertas', etiqueta: 'Ofertas laborales' },
     { to: '/candidatos', etiqueta: 'Candidatos' },
     { to: '/solicitudes/nueva', etiqueta: 'Nueva solicitud', end: true },
     { to: '/solicitudes', etiqueta: 'Todas las solicitudes', end: true },
+    { to: '/agenda', etiqueta: 'Agenda de entrevistas' },
+    { to: '/notificaciones', etiqueta: 'Correos enviados' },
   ],
   evaluador: [
     { to: '/', etiqueta: 'Mi bandeja', end: true },
+    { to: '/kanban', etiqueta: 'Tablero Kanban' },
     { to: '/solicitudes', etiqueta: 'Mis solicitudes', end: true },
+    { to: '/agenda', etiqueta: 'Mi agenda' },
   ],
   jefatura: [
-    { to: '/', etiqueta: 'Indicadores', end: true },
+    { to: '/', etiqueta: 'Panel de gestión', end: true },
+    { to: '/kanban', etiqueta: 'Tablero Kanban' },
     { to: '/solicitudes', etiqueta: 'Solicitudes', end: true },
+    { to: '/agenda', etiqueta: 'Agenda de entrevistas' },
     { to: '/ofertas', etiqueta: 'Ofertas laborales' },
+    { to: '/notificaciones', etiqueta: 'Correos enviados' },
     { to: '/usuarios', etiqueta: 'Administrar usuarios', end: true },
   ],
 }
+
+// Identificador estable para el tutorial: "/" → menu-inicio, "/solicitudes/nueva" → menu-solicitudes-nueva.
+const idTour = (ruta) => `menu-${ruta === '/' ? 'inicio' : ruta.slice(1).replace(/\//g, '-')}`
 
 // Mismo punto de quiebre que d-lg-none: desde aquí el menú queda fijo a la izquierda.
 const ESCRITORIO = '(min-width: 992px)'
@@ -35,6 +47,8 @@ export default function AppLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [abierto, setAbierto] = useState(false)
+  // El tutorial se abre solo la primera vez que cada usuario entra (y luego desde el botón).
+  const [tutorial, setTutorial] = useState(() => !tutorialVisto(usuario.id))
   const botonMenu = useRef(null)
   const botonCerrar = useRef(null)
 
@@ -100,7 +114,7 @@ export default function AppLayout() {
         </div>
         <nav className="sidebar-nav" aria-label="Principal">
           {(MENU[usuario.rol] ?? []).map((e) => (
-            <NavLink key={e.to} to={e.to} end={e.end} className={({ isActive }) => `sidebar-link ${isActive ? 'activo' : ''}`} onClick={() => setAbierto(false)}>
+            <NavLink key={e.to} to={e.to} end={e.end} data-tour={idTour(e.to)} className={({ isActive }) => `sidebar-link ${isActive ? 'activo' : ''}`} onClick={() => setAbierto(false)}>
               {e.etiqueta}
             </NavLink>
           ))}
@@ -108,13 +122,17 @@ export default function AppLayout() {
         <div className="sidebar-pie">
           <div className="fw-semibold">{usuario.nombre}</div>
           <div className="small opacity-75 mb-3">{etiquetaRol}</div>
-          <Button variant="outline-light" size="sm" onClick={salir}>Cerrar sesión</Button>
+          <div className="d-flex gap-2">
+            <Button variant="outline-light" size="sm" data-tour="boton-tutorial" onClick={() => { setAbierto(false); setTutorial(true) }}>Tutorial</Button>
+            <Button variant="outline-light" size="sm" onClick={salir}>Cerrar sesión</Button>
+          </div>
         </div>
       </aside>
       <main className="contenido">
         {error && <Alert variant="danger">No fue posible cargar la información: {error}</Alert>}
         {loading ? <p className="text-secondary">Cargando información...</p> : <Outlet />}
       </main>
+      <Tutorial usuario={usuario} abierto={tutorial} onCerrar={() => setTutorial(false)} />
     </div>
   )
 }

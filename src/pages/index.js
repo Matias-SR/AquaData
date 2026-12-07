@@ -25,3 +25,8 @@ export { default as Ofertas } from './ofertas/Ofertas.jsx'
 export { default as OfertaForm } from './ofertas/OfertaForm.jsx'
 export { default as Postulaciones } from './postulaciones/Postulaciones.jsx'
 export { default as PostulacionDetalle } from './postulaciones/PostulacionDetalle.jsx'
+
+// EFT: gestión interna (Kanban, agenda de Google Meet y registro de correos).
+export { default as Kanban } from './gestion/Kanban.jsx'
+export { default as Agenda } from './gestion/Agenda.jsx'
+export { default as Notificaciones } from './gestion/Notificaciones.jsx'

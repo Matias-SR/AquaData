@@ -10,8 +10,8 @@ vi.mock('../../lib/api.js', async (original) => ({ ...(await original()), api })
 vi.mock('../../context/AuthContext.jsx', () => ({ useAuth: () => ({ usuario: { id: 'jefatura-1' } }) }))
 
 const USUARIOS = [
-  { id: 'jefatura-1', nombre: 'Jefa de Prueba', correo: 'jefa@ejemplo.cl', rol: 'jefatura', activo: true },
-  { id: 'a1', nombre: 'Analista de Prueba', correo: 'analista@ejemplo.cl', rol: 'analista', activo: true },
+  { id: 'jefatura-1', nombre: 'Jefa de Prueba', correo: 'jefa@aquachile.cl', rol: 'jefatura', activo: true },
+  { id: 'a1', nombre: 'Analista de Prueba', correo: 'analista@aquachile.cl', rol: 'analista', activo: true },
 ]
 
 async function abrirCreacion() {
@@ -24,7 +24,7 @@ async function abrirCreacion() {
 
 async function completarFormulario(usuario, modal) {
   await usuario.type(within(modal).getByLabelText('Nombre completo'), 'Usuario de Prueba')
-  await usuario.type(within(modal).getByLabelText('Correo electrónico'), 'usuario@ejemplo.cl')
+  await usuario.type(within(modal).getByLabelText('Correo electrónico'), 'usuario@aquachile.cl')
   await usuario.type(within(modal).getByLabelText('Contraseña inicial'), 'clave-segura')
   await usuario.click(within(modal).getByRole('button', { name: 'Crear usuario' }))
 }
@@ -53,7 +53,7 @@ describe('Administración de usuarios', () => {
     await completarFormulario(usuario, modal)
 
     expect(await screen.findByText(/El usuario se creó correctamente/)).toBeInTheDocument()
-    expect(api.post).toHaveBeenCalledWith('/usuarios', expect.objectContaining({ correo: 'usuario@ejemplo.cl', rol: 'analista', password: 'clave-segura' }))
+    expect(api.post).toHaveBeenCalledWith('/usuarios', expect.objectContaining({ correo: 'usuario@aquachile.cl', rol: 'analista', password: 'clave-segura' }))
   })
 
   it('muestra dentro del formulario el error que devuelve el servidor', async () => {

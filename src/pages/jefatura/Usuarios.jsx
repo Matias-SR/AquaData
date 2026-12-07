@@ -179,7 +179,7 @@ export default function Usuarios() {
             </Form.Group>
             <Form.Group className="mb-3" controlId="usuario-correo">
               <Form.Label>Correo electrónico</Form.Label>
-              <Form.Control type="email" name="correo" value={form.correo} onChange={cambiar} isInvalid={!!errores.correo} />
+              <Form.Control type="email" name="correo" placeholder="nombre@aquachile.cl" value={form.correo} onChange={cambiar} isInvalid={!!errores.correo} />
               <Form.Control.Feedback type="invalid">{errores.correo}</Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3" controlId="usuario-rol">

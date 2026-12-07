@@ -88,9 +88,9 @@ export default function Portal() {
                       <span className="chip">{o.modalidad}</span>
                     </div>
                     <h2 className="h5 mb-1">{o.cargo}</h2>
-                    <p className="text-secondary small mb-2">{o.ubicacion} · Publicada el {formatearFecha(o.fechaPublicacion)}</p>
+                    <p className="text-secondary small mb-2">{o.ubicacion} · Publicada el {formatearFecha(o.fechaPublicacion)}{o.fechaCierre ? ` · Postula hasta el ${formatearFecha(o.fechaCierre)}` : ''}</p>
                     <p className="mb-3 flex-grow-1">{o.descripcion}</p>
-                    <p className="fw-semibold mb-3">{rangoSueldo(o.sueldoMin, o.sueldoMax)} <span className="fw-normal text-secondary small">· {o.cupos} {o.cupos === 1 ? 'cupo' : 'cupos'}</span></p>
+                    <p className="fw-semibold mb-3">{rangoSueldo(o.sueldoMin, o.sueldoMax)} <span className="fw-normal text-secondary small">· {o.cupos} {o.cupos === 1 ? 'vacante' : 'vacantes'}</span></p>
                     <Button as={Link} to={`/empleos/${o.id}`} variant="outline-primary">Ver detalle</Button>
                   </article>
                 </Col>

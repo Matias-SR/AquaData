@@ -33,7 +33,7 @@ export default function Postular() {
         <Alert variant="success">
           <h1 className="h4">¡Postulación enviada!</h1>
           <p className="mb-2">{resultado.mensaje}</p>
-          <p className="mb-0 small">Folio de tu postulación: <code>{resultado.folio}</code></p>
+          <p className="mb-0 small">Folio de tu postulación: <code>{String(resultado.folio).slice(0, 8).toUpperCase()}</code></p>
         </Alert>
         <Link to="/empleos">Ver otras ofertas</Link>
       </Container>

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => {
   // En desarrollo, todo /api va al backend Express (puerto 3000). Así el navegador habla con un solo
   // origen y la cookie de sesión funciona igual que en producción, donde el backend sirve el frontend.
-  // El backend también reenvía /api/resend y /api/google-calendar agregando las claves en el servidor.
+  // Las integraciones (Resend y Google Calendar + Meet) viven solo en el backend: el navegador nunca ve sus claves.
   const env = loadEnv(mode, process.cwd(), '')
   const backend = env.VITE_BACKEND_URL || 'http://localhost:3000'
 

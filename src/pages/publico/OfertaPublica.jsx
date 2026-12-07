@@ -48,7 +48,9 @@ export default function OfertaPublica() {
           <aside className="bloque position-sticky" style={{ top: '1rem' }}>
             <dl className="mb-3">
               <dt className="small text-secondary">Renta</dt><dd className="fw-semibold">{rangoSueldo(oferta.sueldoMin, oferta.sueldoMax)}</dd>
-              <dt className="small text-secondary">Cupos</dt><dd>{oferta.cupos}</dd>
+              <dt className="small text-secondary">Vacantes</dt><dd>{oferta.vacantes ?? oferta.cupos}</dd>
+              <dt className="small text-secondary">Publicada</dt><dd>{formatearFecha(oferta.fechaPublicacion)}</dd>
+              <dt className="small text-secondary">Postulaciones hasta</dt><dd>{oferta.fechaCierre ? formatearFecha(oferta.fechaCierre) : 'Hasta completar las vacantes'}</dd>
               <dt className="small text-secondary">Modalidad</dt><dd>{oferta.modalidad}</dd>
               <dt className="small text-secondary">Ubicación</dt><dd className="mb-0">{oferta.ubicacion}</dd>
             </dl>

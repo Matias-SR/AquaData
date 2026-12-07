@@ -32,7 +32,9 @@ export default function PostulacionDetalle() {
       await api.patch(`/postulaciones/${id}/estado`, { estado: ev.target.value })
       await cargar()
       recargar({ silencioso: true })
-      avisar('success', `Estado actualizado a "${ev.target.value}".`)
+      avisar('success', ev.target.value === 'No continúa'
+        ? 'Estado actualizado a "No continúa". Se envió al postulante un correo respetuoso informando el resultado.'
+        : `Estado actualizado a "${ev.target.value}".`)
     } catch (err) { avisar('danger', err.message) }
   }
 
@@ -78,7 +80,8 @@ export default function PostulacionDetalle() {
           <h1 className="h3 mb-1">{postulante.nombre}</h1>
           <p className="text-secondary mb-0">Postula a {postulacion.oferta.cargo} · {postulacion.oferta.ubicacion}</p>
         </div>
-        <Form.Select aria-label="Estado de la postulación" value={postulacion.estado} onChange={cambiarEstado} style={{ maxWidth: 260 }}>
+        <Form.Select aria-label="Estado de la postulación" value={postulacion.estado} onChange={cambiarEstado} style={{ maxWidth: 260 }}
+          disabled={postulacion.estado === 'Derivada a evaluación'}>
           {ESTADOS_POSTULACION.map((e) => <option key={e}>{e}</option>)}
         </Form.Select>
       </div>
@@ -97,10 +100,14 @@ export default function PostulacionDetalle() {
             </dl>
           </section>
           <section className="bloque mb-4">
-            <h2 className="h6">Carpeta privada del CV</h2>
-            <p className="small text-secondary mb-2 text-break">{postulacion.cv.carpeta}</p>
-            <p className="mb-3">{postulacion.cv.nombreOriginal} · {(postulacion.cv.tamano / 1024).toFixed(0)} KB</p>
+            <h2 className="h6">Carpeta privada</h2>
+            <p className="small text-secondary mb-2 text-break"><code>{postulacion.cv.carpeta}</code></p>
+            <p className="mb-2">{postulacion.cv.nombreOriginal} · {(postulacion.cv.tamano / 1024).toFixed(0)} KB</p>
+            {postulacion.archivos?.length > 1 && (
+              <p className="small text-secondary">También contiene: {postulacion.archivos.filter((a) => a.tipo !== 'CV').map((a) => a.tipo).join(', ')} (ver en la solicitud).</p>
+            )}
             <Button as="a" href={urlArchivo(`/postulaciones/${id}/cv`)} target="_blank" rel="noopener" variant="outline-primary">Ver CV</Button>
+            <p className="small text-secondary mt-2 mb-0">Solo usuarios autorizados abren estos archivos: no tienen enlace público.</p>
           </section>
           <section className="bloque">
             <h2 className="h6">Solicitud de evaluación psicolaboral</h2>

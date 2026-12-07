@@ -172,8 +172,8 @@ select s.id, s.fecha_entrevista, s.hora_entrevista, 45,
        case when s.estado = 'Entrevista agendada' then 'Agendada' else 'Realizada' end,
        false,
        jsonb_build_array(
-         jsonb_build_object('rol', 'Candidato/a', 'nombre', p.nombre_completo, 'correo', p.correo),
-         jsonb_build_object('rol', 'Evaluador/a', 'nombre', e.nombre, 'correo', e.correo)),
+         jsonb_build_object('rol', 'Candidato/a', 'nombre', p.nombre_completo),
+         jsonb_build_object('rol', 'Evaluador/a', 'nombre', e.nombre)),
        s.evaluador_id, s.evaluador_id, s.created_at + interval '1 day'
 from public.solicitudes s
 join public.postulantes p on p.id = s.postulante_id

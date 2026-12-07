@@ -6,6 +6,11 @@ import {
   validarInforme,
   validarSolicitud,
   validarUsuario,
+  validarObservacion,
+  validarDocumento,
+  validarOferta,
+  esCorreoCorporativo,
+  sumarDias,
 } from '../validaciones.js'
 
 const candidatoValido = {
@@ -112,22 +117,27 @@ describe('validarSolicitud', () => {
   })
 })
 
+const hoy = new Date().toLocaleDateString('en-CA')
+
 describe('validarEntrevista', () => {
-  it('acepta una entrevista con fecha posterior a la solicitud', () => {
-    expect(validarEntrevista({ fecha: '2026-10-05', hora: '10:00' }, '2026-10-01')).toEqual({})
+  it('acepta una entrevista hoy o en los próximos días, en horario laboral', () => {
+    expect(validarEntrevista({ fecha: hoy, hora: '10:00' })).toEqual({})
+    expect(validarEntrevista({ fecha: sumarDias(hoy, 5), hora: '19:30', duracionMin: '60' })).toEqual({})
   })
 
-  it('acepta una entrevista el mismo día de la solicitud', () => {
-    expect(validarEntrevista({ fecha: '2026-10-01', hora: '10:00' }, '2026-10-01')).toEqual({})
+  it('rechaza fechas pasadas o demasiado lejanas', () => {
+    expect(validarEntrevista({ fecha: sumarDias(hoy, -1), hora: '10:00' }).fecha).toMatch(/pasada/)
+    expect(validarEntrevista({ fecha: sumarDias(hoy, 200), hora: '10:00' }).fecha).toMatch(/120 días/)
   })
 
-  it('rechaza una entrevista con fecha anterior a la solicitud', () => {
-    const errores = validarEntrevista({ fecha: '2026-09-30', hora: '10:00' }, '2026-10-01')
-    expect(errores.fecha).toMatch(/anterior a la solicitud/)
+  it('rechaza horas fuera del horario laboral y duraciones inválidas', () => {
+    const errores = validarEntrevista({ fecha: hoy, hora: '07:30', duracionMin: '5' })
+    expect(errores.hora).toMatch(/horario laboral/)
+    expect(errores.duracionMin).toMatch(/15 y 180/)
   })
 
   it('exige fecha y hora de la entrevista', () => {
-    const errores = validarEntrevista({ fecha: '', hora: '' }, '2026-10-01')
+    const errores = validarEntrevista({ fecha: '', hora: '' })
     expect(errores.fecha).toBeDefined()
     expect(errores.hora).toBeDefined()
   })
@@ -164,7 +174,12 @@ describe('validarInforme', () => {
 })
 
 describe('validarUsuario', () => {
-  const usuarioValido = { nombre: 'Usuario de Prueba', correo: 'usuario@ejemplo.cl', rol: 'evaluador', password: 'clave-segura' }
+  const usuarioValido = { nombre: 'Usuario de Prueba', correo: 'usuario@aquachile.cl', rol: 'evaluador', password: 'clave-segura' }
+
+  it('exige el dominio corporativo @aquachile.cl', () => {
+    expect(validarUsuario({ ...usuarioValido, correo: 'usuario@gmail.com' }).correo).toMatch(/@aquachile\.cl/)
+    expect(esCorreoCorporativo(' Persona@AquaChile.cl ')).toBe(true)
+  })
 
   it('no reporta errores cuando la cuenta nueva está completa', () => {
     expect(validarUsuario(usuarioValido)).toEqual({})
@@ -189,5 +204,37 @@ describe('validarUsuario', () => {
 
   it('rechaza un rol que no existe en el sistema', () => {
     expect(validarUsuario({ ...usuarioValido, rol: 'administrador' }).rol).toBeDefined()
+  })
+})
+
+describe('Validaciones EFT', () => {
+  it('suma días cruzando meses y años', () => {
+    expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01')
+    expect(sumarDias('2026-03-01', -1)).toBe('2026-02-28')
+  })
+
+  it('valida el plazo comprometido de la solicitud', () => {
+    const base = { candidatoId: '1', cargo: 'Operario', familiaCargo: 'Técnico A', responsableId: 'e1' }
+    expect(validarSolicitud({ ...base, fechaLimite: sumarDias(hoy, -2) }).fechaLimite).toMatch(/pasado/)
+    expect(validarSolicitud({ ...base, fechaLimite: sumarDias(hoy, 120) }).fechaLimite).toMatch(/90 días/)
+    // Un plazo que no se modificó se acepta aunque ya esté vencido.
+    expect(validarSolicitud({ ...base, fechaLimite: '2020-01-01', fechaLimiteOriginal: '2020-01-01' })).toEqual({})
+  })
+
+  it('valida la fecha de cierre de la oferta', () => {
+    const oferta = { cargo: 'Operario', familiaCargo: 'x', ubicacion: 'y', modalidad: 'Presencial', cupos: 1, descripcion: 'd'.repeat(20), funciones: 'f'.repeat(10), requisitos: 'r'.repeat(10), beneficios: 'bbbbb', sueldoMin: 1, sueldoMax: 2 }
+    expect(validarOferta({ ...oferta, fechaCierre: '2020-01-01' }).fechaCierre).toMatch(/pasado/)
+    expect(validarOferta({ ...oferta, fechaPublicacion: sumarDias(hoy, 10), fechaCierre: sumarDias(hoy, 5) }).fechaCierre).toMatch(/anterior/)
+    expect(validarOferta({ ...oferta, fechaCierre: sumarDias(hoy, 5) })).toEqual({})
+  })
+
+  it('valida observaciones y documentos de la carpeta', () => {
+    expect(validarObservacion('hola')).toMatch(/5 caracteres/)
+    expect(validarObservacion('x'.repeat(1001))).toMatch(/1000/)
+    expect(validarObservacion('Observación válida')).toBeNull()
+    expect(validarDocumento(null)).toMatch(/Adjunta/)
+    expect(validarDocumento({ name: 'a.pdf', type: 'application/pdf', size: 6 * 1024 * 1024 })).toMatch(/5 MB/)
+    expect(validarDocumento({ name: 'a.txt', type: 'text/plain', size: 10 })).toBeNull()
+    expect(validarDocumento({ name: 'a.exe', type: 'application/octet-stream', size: 10 })).toMatch(/PDF o de texto/)
   })
 })

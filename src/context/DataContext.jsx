@@ -28,6 +28,10 @@ export function mapSolicitud(s, candidatos = []) {
     informe: s.informe,
     fechaEnvio: s.fechaEnvio,
     informeRecibido: !!s.informeRecibido,
+    fechaLimite: s.fechaLimite ?? null,
+    atrasada: !!s.atrasada,
+    diasRestantes: s.diasRestantes ?? null,
+    reserva: s.reserva ?? null,
     cv: candidato?.cv || (s.postulacionId ? 'CV del portal AquaData' : 'CV pendiente de vincular'),
     ...documentosPorFamilia(s.familiaCargo),
   }
@@ -118,6 +122,7 @@ export function DataProvider({ children }) {
       familiaCargo: solicitud.familiaCargo,
       evaluadorId: solicitud.responsableId,
       observaciones: solicitud.observaciones || '',
+      ...(solicitud.fechaLimite ? { fechaLimite: solicitud.fechaLimite } : {}),
     })
     await recargarSilencioso()
     return mapSolicitud(creada, candidatos)
@@ -128,16 +133,21 @@ export function DataProvider({ children }) {
     const actual = solicitudes.find((s) => s.id === id)
     if (!actual) throw new Error('No encontramos la solicitud que intentas actualizar.')
 
-    if (['cargo', 'familiaCargo', 'responsableId', 'observaciones'].some((campo) => cambios[campo] !== undefined)) {
+    if (['cargo', 'familiaCargo', 'responsableId', 'observaciones', 'fechaLimite'].some((campo) => cambios[campo] !== undefined)) {
       await api.put(`/solicitudes/${id}`, {
         cargo: cambios.cargo ?? actual.cargo,
         familiaCargo: cambios.familiaCargo ?? actual.familiaCargo,
         evaluadorId: cambios.responsableId ?? actual.responsableId,
         observaciones: cambios.observaciones ?? actual.observaciones,
+        fechaLimite: cambios.fechaLimite ?? actual.fechaLimite,
       })
     }
     if (cambios.entrevista) {
-      await api.patch(`/solicitudes/${id}/entrevista`, { fecha: cambios.entrevista.fecha, hora: cambios.entrevista.hora })
+      // Crea el evento en Google Calendar con Meet, o reprograma el mismo evento si ya existía.
+      const { fecha, hora, duracionMin } = cambios.entrevista
+      const cuerpo = { fecha, hora, ...(duracionMin ? { duracionMin: Number(duracionMin) } : {}) }
+      if (actual.reserva) await api.put(`/solicitudes/${id}/reserva`, cuerpo)
+      else await api.post(`/solicitudes/${id}/reserva`, cuerpo)
     } else if (cambios.informe) {
       await api.put(`/solicitudes/${id}/informe`, { ...cambios.informe, enviar: cambios.estado === 'Informe enviado' })
     } else if (cambios.estado === 'Entrevista realizada') {
@@ -161,6 +171,12 @@ export function DataProvider({ children }) {
     return actualizada
   }
 
+  const cerrarOferta = async (id, motivo) => {
+    const cerrada = await api.patch(`/ofertas/${id}/cierre`, { motivo })
+    setOfertas((actuales) => actuales.map((o) => (o.id === id ? cerrada : o)))
+    return cerrada
+  }
+
   const eliminarOferta = async (id) => {
     await api.delete(`/ofertas/${id}`)
     setOfertas((actuales) => actuales.filter((o) => o.id !== id))
@@ -171,9 +187,9 @@ export function DataProvider({ children }) {
   const ofertaPorId = useCallback((id) => ofertas.find((o) => String(o.id) === String(id)), [ofertas])
 
   const value = useMemo(() => ({
-    candidatos, solicitudes, evaluadores, ofertas, postulaciones, loading, error, recargar: cargar,
+    candidatos, solicitudes, evaluadores, ofertas, postulaciones, loading, error, recargar: cargar, refrescar: recargarSilencioso,
     agregarCandidato, actualizarCandidato, agregarSolicitud, actualizarSolicitud,
-    guardarOferta, cambiarPublicacion, eliminarOferta,
+    guardarOferta, cambiarPublicacion, cerrarOferta, eliminarOferta,
     candidatoPorId, solicitudPorId, ofertaPorId,
   }), [candidatos, solicitudes, evaluadores, ofertas, postulaciones, loading, error, cargar]) // eslint-disable-line react-hooks/exhaustive-deps
 

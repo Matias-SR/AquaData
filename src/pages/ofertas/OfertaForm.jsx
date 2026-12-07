@@ -6,7 +6,7 @@ import { FAMILIAS_CARGO, MODALIDADES, UBICACIONES } from '../../utils/estados.js
 import { validarOferta } from '../../utils/validaciones.js'
 
 const VACIA = {
-  cargo: '', familiaCargo: '', ubicacion: '', modalidad: '', fechaPublicacion: '', cupos: 1,
+  cargo: '', familiaCargo: '', ubicacion: '', modalidad: '', fechaPublicacion: '', fechaCierre: '', cupos: 1,
   descripcion: '', funciones: '', requisitos: '', beneficios: '', sueldoMin: '', sueldoMax: '', publicada: false,
 }
 
@@ -15,7 +15,9 @@ export default function OfertaForm() {
   const navigate = useNavigate()
   const { ofertaPorId, guardarOferta } = useData()
   const existente = id ? ofertaPorId(id) : null
-  const [datos, setDatos] = useState(existente ? { ...VACIA, ...existente, fechaPublicacion: existente.fechaPublicacion ?? '' } : VACIA)
+  const [datos, setDatos] = useState(existente
+    ? { ...VACIA, ...existente, fechaPublicacion: existente.fechaPublicacion ?? '', fechaCierre: existente.fechaCierre ?? '', fechaCierreOriginal: existente.fechaCierre ?? '' }
+    : VACIA)
   const [errores, setErrores] = useState({})
   const [errorGeneral, setErrorGeneral] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -36,7 +38,7 @@ export default function OfertaForm() {
     if (Object.keys(e).length) return
     const payload = {
       cargo: datos.cargo.trim(), familiaCargo: datos.familiaCargo, ubicacion: datos.ubicacion, modalidad: datos.modalidad,
-      fechaPublicacion: datos.fechaPublicacion || null, cupos: Number(datos.cupos), descripcion: datos.descripcion.trim(),
+      fechaPublicacion: datos.fechaPublicacion || null, fechaCierre: datos.fechaCierre || null, cupos: Number(datos.cupos), descripcion: datos.descripcion.trim(),
       funciones: datos.funciones.trim(), requisitos: datos.requisitos.trim(), beneficios: datos.beneficios.trim(),
       sueldoMin: Number(datos.sueldoMin), sueldoMax: Number(datos.sueldoMax),
     }
@@ -84,10 +86,11 @@ export default function OfertaForm() {
           <Col md={6}>{lista('familiaCargo', 'Categoría / familia de cargo', FAMILIAS_CARGO)}</Col>
           <Col md={4}>{lista('ubicacion', 'Ubicación', UBICACIONES)}</Col>
           <Col md={4}>{lista('modalidad', 'Modalidad', MODALIDADES)}</Col>
-          <Col md={4}>{texto('cupos', 'Cupos', { type: 'number', min: 1 })}</Col>
-          <Col md={4}>{texto('sueldoMin', 'Sueldo mínimo (CLP)', { type: 'number', min: 0, step: 10000 })}</Col>
-          <Col md={4}>{texto('sueldoMax', 'Sueldo máximo (CLP)', { type: 'number', min: 0, step: 10000 })}</Col>
-          <Col md={4}>{texto('fechaPublicacion', 'Fecha de publicación', { type: 'date' })}</Col>
+          <Col md={4}>{texto('cupos', 'Vacantes', { type: 'number', min: 1 })}</Col>
+          <Col md={6}>{texto('sueldoMin', 'Sueldo mínimo (CLP)', { type: 'number', min: 0, step: 10000 })}</Col>
+          <Col md={6}>{texto('sueldoMax', 'Sueldo máximo (CLP)', { type: 'number', min: 0, step: 10000 })}</Col>
+          <Col md={6}>{texto('fechaPublicacion', 'Fecha de publicación', { type: 'date' })}</Col>
+          <Col md={6}>{texto('fechaCierre', 'Cierre de postulaciones (opcional)', { type: 'date' })}</Col>
           <Col md={12}>{texto('descripcion', 'Descripción', { as: 'textarea', rows: 3 })}</Col>
           <Col md={12}>{texto('funciones', 'Funciones principales', { as: 'textarea', rows: 3 })}</Col>
           <Col md={12}>{texto('requisitos', 'Requisitos', { as: 'textarea', rows: 3 })}</Col>

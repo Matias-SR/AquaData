@@ -1,36 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
-import App from '../App.jsx'
-import { AuthProvider } from '../context/AuthContext.jsx'
-import { DataProvider } from '../context/DataContext.jsx'
-import { CLAVE, crearBackendFalso } from './backendFalso.js'
+import { screen, waitFor, within } from '@testing-library/react'
+import { CLAVE } from './backendFalso.js'
+import { abrir, pdf } from './montarApp.jsx'
 
 // Pruebas funcionales de interfaz: se monta la app completa (rutas, contextos y páginas)
 // y un backend simulado responde las peticiones HTTP como lo haría la API real.
 
-function abrir(ruta, { sesion, preparar } = {}) {
-  const backend = crearBackendFalso({ sesion })
-  preparar?.(backend)
-  vi.stubGlobal('fetch', vi.fn(backend.fetch))
-  render(
-    <MemoryRouter initialEntries={[ruta]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <AuthProvider>
-        <DataProvider>
-          <App />
-        </DataProvider>
-      </AuthProvider>
-    </MemoryRouter>,
-  )
-  return { backend, usuario: userEvent.setup() }
-}
-
-const pdf = (nombre = 'cv.pdf', tipo = 'application/pdf', tamano = 2048) => new File([new Uint8Array(tamano)], nombre, { type: tipo })
-
 afterEach(() => {
   vi.unstubAllGlobals()
   window.sessionStorage.clear()
+  window.localStorage.clear()
 })
 
 describe('Portal público y postulación con CV', () => {
@@ -119,8 +98,12 @@ describe('Login y autorización', () => {
     await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
     expect(screen.getByText('Ingresa tu correo.')).toBeInTheDocument()
 
-    await usuario.type(screen.getByLabelText('Correo'), 'analista@ejemplo.cl')
+    await usuario.type(screen.getByLabelText('Correo'), 'analista@gmail.com')
     await usuario.type(screen.getByLabelText('Contraseña'), 'equivocada')
+    await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
+    expect(screen.getByText('Usa tu correo corporativo @aquachile.cl.')).toBeInTheDocument()
+    await usuario.clear(screen.getByLabelText('Correo'))
+    await usuario.type(screen.getByLabelText('Correo'), 'analista@aquachile.cl')
     await usuario.click(screen.getByRole('button', { name: 'Ingresar' }))
     expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeInTheDocument()
 
@@ -155,7 +138,7 @@ describe('Analista: postulaciones, IA y ofertas', () => {
     await usuario.selectOptions(screen.getByLabelText('Filtrar por estado'), 'Recibida')
     await usuario.click(screen.getByRole('link', { name: 'Francisca Lagos' }))
 
-    expect(await screen.findByText('Carpeta privada del CV')).toBeInTheDocument()
+    expect(await screen.findByText('Carpeta privada')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver CV' })).toHaveAttribute('href', '/api/postulaciones/pa-francisca/cv')
 
     await usuario.click(screen.getByRole('button', { name: 'Analizar CV con IA' }))
@@ -189,8 +172,8 @@ describe('Analista: postulaciones, IA y ofertas', () => {
 
   it('crea una oferta validando campos, la publica, la despublica y elimina un borrador', async () => {
     const { usuario, backend } = abrir('/ofertas', { sesion: 'analista' })
-    expect(await screen.findByText('2 publicadas · 1 en borrador')).toBeInTheDocument()
-    await usuario.selectOptions(screen.getByLabelText('Filtrar ofertas'), 'borradores')
+    expect(await screen.findByText('2 publicadas · 1 en borrador · 0 despublicadas · 0 cerradas')).toBeInTheDocument()
+    await usuario.selectOptions(screen.getByLabelText('Filtrar ofertas'), 'Borrador')
     expect(screen.queryByText('Analista de Datos')).toBeNull()
     await usuario.selectOptions(screen.getByLabelText('Filtrar ofertas'), '')
 
@@ -232,7 +215,7 @@ describe('Analista: postulaciones, IA y ofertas', () => {
   })
 
   it('edita una oferta existente', async () => {
-    const { usuario } = abrir('/ofertas/o-datos/editar', { sesion: 'jefatura' })
+    const { usuario } = abrir('/ofertas/o-datos/editar', { sesion: 'analista' })
     const cargo = await screen.findByLabelText('Cargo')
     expect(screen.queryByLabelText('Publicar en el portal al guardar')).toBeNull()
     await usuario.clear(cargo)
@@ -264,11 +247,14 @@ describe('Evaluador y cierre del flujo', () => {
     const tarjeta = await screen.findByRole('link', { name: /Diego Muñoz/ })
     await usuario.click(tarjeta)
 
-    await usuario.click(await screen.findByRole('button', { name: 'Agendar entrevista' }))
+    await screen.findByRole('button', { name: 'Agendar con Google Meet' })
+    await usuario.clear(screen.getByLabelText('Hora'))
+    await usuario.click(screen.getByRole('button', { name: 'Agendar con Google Meet' }))
     expect(screen.getByText('Indica la hora de la entrevista.')).toBeInTheDocument()
     await usuario.type(screen.getByLabelText('Hora'), '10:30')
-    await usuario.click(screen.getByRole('button', { name: 'Agendar entrevista' }))
-    expect(await screen.findByText(/Entrevista agendada\. La solicitud pasó/)).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Agendar con Google Meet' }))
+    expect(await screen.findByText(/Entrevista agendada en Google Calendar con enlace de Meet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unirse a Google Meet' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij')
 
     await usuario.click(screen.getByRole('button', { name: 'Marcar entrevista como realizada' }))
     expect(await screen.findByText(/Entrevista registrada/)).toBeInTheDocument()
@@ -282,7 +268,7 @@ describe('Evaluador y cierre del flujo', () => {
     await usuario.type(screen.getByLabelText('Conclusión general'), 'Perfil ajustado a lo que requiere el cargo.')
     await usuario.click(screen.getByRole('button', { name: 'Guardar borrador' }))
     await usuario.click(screen.getByRole('button', { name: 'Enviar informe al analista' }))
-    expect(await screen.findByText('Informe enviado al analista.')).toBeInTheDocument()
+    expect(await screen.findByText(/Informe enviado: quedó en la carpeta privada/)).toBeInTheDocument()
     expect(backend.solicitudes[0].etapa).toBe('Informe enviado')
     expect(screen.getAllByText('Finalizada').length).toBeGreaterThan(0)
 
@@ -301,14 +287,14 @@ describe('Evaluador y cierre del flujo', () => {
     expect(await screen.findByText(/Tienes 1 informe listo/)).toBeInTheDocument()
     await usuario.click(screen.getAllByRole('link', { name: 'Diego Muñoz' })[0])
     await usuario.click(await screen.findByRole('button', { name: 'Marcar informe como recibido' }))
-    expect(await screen.findByText('Marcaste el informe como recibido.')).toBeInTheDocument()
+    expect(await screen.findByText(/Marcaste el informe como recibido/)).toBeInTheDocument()
   })
 
   it('Jefatura ve indicadores, filtra por estado de referencia y exporta a CSV sin datos personales', async () => {
     const crear = vi.fn(() => 'blob:csv')
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() }))
     const { usuario } = abrir('/', { sesion: 'jefatura' })
-    expect(await screen.findByText('Indicadores del proceso')).toBeInTheDocument()
+    expect(await screen.findByText('Panel de gestión', { selector: 'h1' })).toBeInTheDocument()
     await usuario.click(screen.getByRole('link', { name: 'Solicitudes' }))
     await usuario.selectOptions(await screen.findByLabelText('Filtrar por estado'), 'Finalizada')
     expect(screen.getByText('0 de 1 solicitudes')).toBeInTheDocument()

@@ -5,7 +5,9 @@ import { useData } from '../context/DataContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { FAMILIAS_CARGO, documentosPorFamilia } from '../utils/estados.js'
 import { puedeEditarSolicitud } from '../utils/flujo.js'
-import { validarSolicitud } from '../utils/validaciones.js'
+import { sumarDias, validarSolicitud } from '../utils/validaciones.js'
+
+const plazoSugerido = () => sumarDias(new Date().toLocaleDateString('en-CA'), 10)
 
 export default function SolicitudForm() {
   const { id } = useParams()
@@ -14,8 +16,11 @@ export default function SolicitudForm() {
   const { candidatos, evaluadores, candidatoPorId, solicitudPorId, agregarSolicitud, actualizarSolicitud } = useData()
   const existente = id ? solicitudPorId(id) : null
   const [datos, setDatos] = useState(existente
-    ? { candidatoId: String(existente.candidatoId), cargo: existente.cargo, familiaCargo: existente.familiaCargo, responsableId: existente.responsableId ?? '', observaciones: existente.observaciones ?? '' }
-    : { candidatoId: '', cargo: '', familiaCargo: '', responsableId: '', observaciones: '' })
+    ? {
+      candidatoId: String(existente.candidatoId), cargo: existente.cargo, familiaCargo: existente.familiaCargo, responsableId: existente.responsableId ?? '',
+      observaciones: existente.observaciones ?? '', fechaLimite: existente.fechaLimite ?? '', fechaLimiteOriginal: existente.fechaLimite ?? '',
+    }
+    : { candidatoId: '', cargo: '', familiaCargo: '', responsableId: '', observaciones: '', fechaLimite: plazoSugerido() })
   const [errores, setErrores] = useState({})
   const [errorGeneral, setErrorGeneral] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -50,12 +55,13 @@ export default function SolicitudForm() {
           familiaCargo: datos.familiaCargo,
           responsableId: datos.responsableId,
           observaciones: datos.observaciones,
+          fechaLimite: datos.fechaLimite || undefined,
         })
         navigate(`/solicitudes/${existente.id}`, { state: { mensaje: 'Los cambios de la solicitud se guardaron.' } })
       } else {
         const nueva = await agregarSolicitud({ ...datos, candidatoId: datos.candidatoId, creadaPor: usuario.nombre })
         const evaluador = evaluadores.find((r) => r.id === datos.responsableId)?.nombre
-        const mensaje = evaluador ? `Solicitud creada y asignada a ${evaluador}.` : 'Solicitud creada correctamente.'
+        const mensaje = evaluador ? `Solicitud creada y asignada a ${evaluador}. Le enviamos un aviso por correo.` : 'Solicitud creada correctamente.'
         navigate(`/solicitudes/${nueva.id}`, { state: { mensaje } })
       }
     } catch (error) {
@@ -109,14 +115,22 @@ export default function SolicitudForm() {
                 {evaluadores.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
               </Form.Select>
               <Form.Control.Feedback type="invalid">{errores.responsable}</Form.Control.Feedback>
-              {evaluadores.length === 0 && <Form.Text className="text-danger">No hay perfiles activos con rol evaluador. Revisa la tabla perfiles y sus políticas RLS.</Form.Text>}
+              {evaluadores.length === 0 && <Form.Text className="text-danger">No hay usuarios activos con rol evaluador. Pide a Jefatura que habilite uno.</Form.Text>}
             </Form.Group>
           </Col>
           <Col md={6}>
+            <Form.Group controlId="fechaLimite">
+              <Form.Label>Plazo comprometido</Form.Label>
+              <Form.Control type="date" value={datos.fechaLimite} onChange={cambiar('fechaLimite')} isInvalid={!!errores.fechaLimite} />
+              <Form.Control.Feedback type="invalid">{errores.fechaLimite}</Form.Control.Feedback>
+              <Form.Text>Si se supera, la solicitud aparece como atrasada en el Kanban y en el panel de Jefatura.</Form.Text>
+            </Form.Group>
+          </Col>
+          <Col md={12}>
             <Form.Group>
               <Form.Label>Currículum</Form.Label>
-              <Form.Control value={candidatoSeleccionado?.cv || 'Pendiente de vincular con Google Drive'} readOnly />
-              <Form.Text>La carga y apertura segura de documentos se conectará mediante una función de Google Drive. No se almacena el archivo en el navegador.</Form.Text>
+              <Form.Control value={candidatoSeleccionado?.cv || 'Sin CV del portal (candidato registrado manualmente)'} readOnly />
+              <Form.Text>El CV y los documentos de la evaluación quedan en la carpeta privada del postulante.</Form.Text>
             </Form.Group>
           </Col>
           <Col md={12}>
@@ -126,7 +140,7 @@ export default function SolicitudForm() {
             </Form.Group>
           </Col>
         </Row>
-        {docs && <div className="carpeta-aviso mt-4">La pauta y plantilla sugeridas corresponden a la familia <strong>{datos.familiaCargo}</strong>: <strong>{docs.plantillaInforme}</strong> y <strong>{docs.pautaEntrevista}</strong>. Los archivos reales se vincularán desde Drive.</div>}
+        {docs && <div className="carpeta-aviso mt-4">La pauta y plantilla sugeridas corresponden a la familia <strong>{datos.familiaCargo}</strong>: <strong>{docs.plantillaInforme}</strong> y <strong>{docs.pautaEntrevista}</strong>.</div>}
         <div className="d-flex gap-2 mt-4">
           <Button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : existente ? 'Guardar cambios' : 'Crear solicitud'}</Button>
           <Button variant="outline-secondary" onClick={() => navigate(existente ? `/solicitudes/${existente.id}` : '/solicitudes')} disabled={guardando}>Cancelar</Button>

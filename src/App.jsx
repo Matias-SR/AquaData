@@ -19,6 +19,9 @@ import {
   OfertaForm,
   Postulaciones,
   PostulacionDetalle,
+  Kanban,
+  Agenda,
+  Notificaciones,
 } from './pages/index.js'
 
 export default function App() {
@@ -81,7 +84,10 @@ export default function App() {
           }
         />
         <Route path="solicitudes/:id" element={<SolicitudDetalle />} />
-        <Route path="ofertas" element={<ProtectedRoute permiso="ofertas:gestionar"><Ofertas /></ProtectedRoute>} />
+        <Route path="kanban" element={<Kanban />} />
+        <Route path="agenda" element={<ProtectedRoute permiso="agenda:ver"><Agenda /></ProtectedRoute>} />
+        <Route path="notificaciones" element={<ProtectedRoute permiso="notificaciones:ver"><Notificaciones /></ProtectedRoute>} />
+        <Route path="ofertas" element={<ProtectedRoute permiso="ofertas:ver"><Ofertas /></ProtectedRoute>} />
         <Route path="ofertas/nueva" element={<ProtectedRoute permiso="ofertas:gestionar"><OfertaForm /></ProtectedRoute>} />
         <Route path="ofertas/:id/editar" element={<ProtectedRoute permiso="ofertas:gestionar"><OfertaForm /></ProtectedRoute>} />
         <Route path="postulaciones" element={<ProtectedRoute permiso="postulaciones:ver"><Postulaciones /></ProtectedRoute>} />

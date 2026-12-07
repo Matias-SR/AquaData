@@ -5,12 +5,19 @@ import { api } from '../lib/api.js'
 // Aquí solo decide qué se muestra; la autorización real la hace la API en cada petición.
 const PERMISOS = {
   analista: [
-    'ofertas:gestionar', 'postulaciones:ver', 'ia:usar', 'cv:descargar',
+    'ofertas:ver', 'ofertas:gestionar', 'postulaciones:ver', 'ia:usar', 'cv:descargar',
     'candidatos:ver', 'candidatos:escribir', 'solicitudes:crear', 'solicitudes:editar', 'informe:recibir',
+    'dashboard:ver', 'agenda:ver', 'agenda:gestionar', 'bitacora:escribir', 'archivos:ver', 'notificaciones:ver',
   ],
-  evaluador: ['entrevista:gestionar', 'informe:redactar', 'cv:descargar'],
-  jefatura: ['ofertas:gestionar', 'solicitudes:exportar', 'usuarios:administrar'],
+  evaluador: [
+    'entrevista:gestionar', 'informe:redactar', 'cv:descargar', 'agenda:ver', 'agenda:gestionar',
+    'bitacora:escribir', 'archivos:ver', 'archivos:subir',
+  ],
+  // Jefatura consulta: indicadores, Kanban, agenda, ofertas y correos. No modifica evaluaciones.
+  jefatura: ['ofertas:ver', 'solicitudes:exportar', 'dashboard:ver', 'agenda:ver', 'notificaciones:ver', 'usuarios:administrar'],
 }
+
+export const DOMINIO_CORPORATIVO = 'aquachile.cl'
 
 export function tienePermiso(rol, permiso) {
   return (PERMISOS[rol] ?? []).includes(permiso)
@@ -24,19 +31,19 @@ const ROLES = {
 
 export const RESUMEN_ROL = {
   analista: [
-    'Publicar ofertas y revisar las postulaciones del portal',
-    'Registrar candidatos y crear solicitudes de evaluación',
-    'Usar la IA como apoyo y confirmar la recepción de informes',
+    'Publicar, despublicar y cerrar ofertas; revisar las postulaciones del portal',
+    'Crear solicitudes con plazo, asignar evaluadores y agendar entrevistas con Google Meet',
+    'Seguir el proceso en el Kanban, la bitácora y el registro de correos',
   ],
   evaluador: [
-    'Ver las solicitudes que tienes asignadas',
-    'Agendar entrevistas y registrar su realización',
-    'Redactar, guardar y enviar informes',
+    'Ver tus solicitudes en el Kanban y agendar o reprogramar entrevistas con Meet',
+    'Tomar notas durante la entrevista (con dictado autorizado) en la carpeta privada',
+    'Redactar, guardar y enviar el informe psicolaboral',
   ],
   jefatura: [
-    'Supervisar indicadores y resultados del proceso',
-    'Administrar ofertas laborales y usuarios',
-    'Exportar el listado de solicitudes a CSV',
+    'Consultar indicadores por evaluador, plazos y casos atrasados',
+    'Ver el Kanban, la agenda y las bitácoras sin modificar evaluaciones',
+    'Administrar las cuentas de usuario y exportar solicitudes a CSV',
   ],
 }
 
@@ -62,6 +69,15 @@ export function AuthProvider({ children }) {
     return datos.usuario
   }
 
+  // Acceso corporativo con Microsoft Entra ID (simulado): el "proveedor" entrega un id_token
+  // y el backend lo valida antes de abrir la sesión con su propio JWT.
+  const loginCorporativo = async (correo, clave) => {
+    const { idToken } = await api.post('/auth/entra/autorizar', { correo: correo.trim(), password: clave })
+    const datos = await api.post('/auth/entra/callback', { idToken })
+    setUsuario(datos.usuario)
+    return datos.usuario
+  }
+
   const logout = async () => {
     try {
       await api.post('/auth/logout')
@@ -77,6 +93,7 @@ export function AuthProvider({ children }) {
       usuario,
       cargando,
       login,
+      loginCorporativo,
       logout,
       can,
       etiquetaRol: usuario ? ROLES[usuario.rol] ?? usuario.rol : '',

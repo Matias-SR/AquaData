@@ -173,3 +173,29 @@ body { background: var(--espuma); }
 .ia-puntaje { font-size: 2rem; font-weight: 700; color: var(--fiordo); line-height: 1; }
 .barra-criterio { height: 8px; background: #e6ecef; border-radius: 4px; overflow: hidden; }
 .barra-criterio > span { display: block; height: 100%; background: var(--mar); }
+
+/* ---------- EFT: Kanban, bitácora, agenda, panel de jefatura y tutorial ---------- */
+.kanban { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 768px) { .kanban { grid-template-columns: repeat(3, 1fr); } }
+.kanban-columna { background: #e4ecef; border-radius: 0.75rem; padding: 0.75rem; min-height: 200px; border: 2px dashed transparent; transition: border-color 0.15s; }
+.kanban-columna.sobre { border-color: var(--mar); background: #dbe8ee; }
+.kanban-tarjeta { background: #fff; border: 1px solid #dbe4e8; border-left: 4px solid var(--mar); border-radius: 0.6rem; padding: 0.75rem; margin-bottom: 0.6rem; }
+.kanban-tarjeta[draggable="true"] { cursor: grab; }
+.kanban-tarjeta.atrasada { border-left-color: #c0392b; }
+.bitacora { list-style: none; padding: 0; margin: 0; max-height: 360px; overflow-y: auto; }
+.bitacora li { border-left: 2px solid #dbe4e8; padding: 0 0 0.75rem 0.75rem; position: relative; }
+.bitacora li::before { content: ''; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mar); }
+.reserva-resumen { background: #f3f8fa; border-radius: 0.5rem; padding: 0.75rem 1rem; }
+.stat-alerta { border-color: #e8b4ae; background: #fff6f5; }
+.stat-alerta .stat-valor { color: #a2372c; }
+.leyenda-color { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.tour-resaltado { position: relative; z-index: 1056; box-shadow: 0 0 0 4px var(--salmon), 0 0 0 9999px rgba(18, 48, 63, 0.35); border-radius: 0.6rem; }
+.login-separador { display: flex; align-items: center; gap: 0.75rem; color: #7b8a91; font-size: 0.85rem; margin: 1rem 0; }
+.login-separador::before, .login-separador::after { content: ''; flex: 1; border-top: 1px solid #dbe4e8; }
+@media (prefers-reduced-motion: reduce) { .kanban-columna { transition: none; } }
+.tutorial { position: fixed; right: 1rem; bottom: 1rem; z-index: 1060; width: min(360px, calc(100vw - 2rem)); background: #fff; border-radius: 0.75rem; padding: 1rem 1.25rem; box-shadow: 0 10px 30px rgba(18, 48, 63, 0.3); border-top: 4px solid var(--salmon); }
+.btn-outline-primary {
+  --bs-btn-color: var(--mar); --bs-btn-border-color: var(--mar);
+  --bs-btn-hover-bg: var(--mar); --bs-btn-hover-border-color: var(--mar);
+  --bs-btn-active-bg: var(--fiordo-2); --bs-btn-active-border-color: var(--fiordo-2);
+}
