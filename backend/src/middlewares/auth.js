@@ -7,12 +7,21 @@ export const COOKIE_SESION = 'aquadata_sesion'
 // Aquí es la que vale: aunque alguien llame a la API sin pasar por la interfaz, se revisa igual.
 export const PERMISOS = {
   analista: [
-    'ofertas:gestionar', 'postulaciones:ver', 'postulaciones:gestionar', 'cv:descargar', 'ia:usar',
+    'ofertas:ver', 'ofertas:gestionar', 'postulaciones:ver', 'postulaciones:gestionar', 'cv:descargar', 'ia:usar',
     'candidatos:ver', 'candidatos:escribir', 'solicitudes:ver', 'solicitudes:crear', 'solicitudes:editar',
-    'informe:recibir', 'dashboard:ver',
+    'informe:recibir', 'dashboard:ver', 'agenda:ver', 'agenda:gestionar', 'bitacora:escribir', 'archivos:ver',
+    'notificaciones:ver',
   ],
-  evaluador: ['solicitudes:ver', 'entrevista:gestionar', 'informe:redactar', 'cv:descargar'],
-  jefatura: ['ofertas:gestionar', 'solicitudes:ver', 'solicitudes:exportar', 'dashboard:ver', 'usuarios:administrar'],
+  evaluador: [
+    'solicitudes:ver', 'entrevista:gestionar', 'informe:redactar', 'cv:descargar', 'agenda:ver', 'agenda:gestionar',
+    'bitacora:escribir', 'archivos:ver', 'archivos:subir',
+  ],
+  // Jefatura solo consulta: ve indicadores, solicitudes, bitácoras y ofertas, pero no modifica evaluaciones
+  // ni abre CV, informes o notas de entrevista. Además administra las cuentas de usuario.
+  jefatura: [
+    'ofertas:ver', 'solicitudes:ver', 'solicitudes:exportar', 'dashboard:ver', 'agenda:ver', 'notificaciones:ver',
+    'usuarios:administrar',
+  ],
 }
 
 export function tienePermiso(rol, permiso) {

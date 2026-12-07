@@ -34,7 +34,7 @@ export async function crearEntorno({ env = {}, fetchImpl, iaFetch, conIa = true 
   async function como(rol) {
     if (agentes[rol]) return agentes[rol]
     const agente = request.agent(app)
-    const res = await agente.post('/api/auth/login').send({ correo: `${rol}@aquadata.cl`, password: CLAVE })
+    const res = await agente.post('/api/auth/login').send({ correo: `${rol}@aquachile.cl`, password: CLAVE })
     if (res.status !== 200) throw new Error(`No se pudo iniciar sesión como ${rol}: ${res.status}`)
     agente.token = res.body.token
     agente.usuario = res.body.usuario
@@ -52,4 +52,54 @@ export const ofertaValida = {
   cupos: 1, descripcion: 'Técnico para análisis microbiológicos en el laboratorio de planta.',
   funciones: 'Análisis de muestras y registros.', requisitos: 'Técnico en laboratorio químico.',
   beneficios: 'Casino y bus.', sueldoMin: 800000, sueldoMax: 950000,
+}
+
+// Doble de prueba para Resend y Google Calendar (OAuth + eventos con Meet). Registra cada llamada.
+export function crearServiciosFalsos({ resendFalla = false, googleFalla = false, meetPendiente = false } = {}) {
+  const eventos = new Map()
+  const llamadas = []
+  let n = 0
+  const responder = (status, cuerpo) => new Response(JSON.stringify(cuerpo), { status, headers: { 'content-type': 'application/json' } })
+  const fetchImpl = async (url, opciones = {}) => {
+    const cuerpo = typeof opciones.body === 'string' && opciones.body.startsWith('{') ? JSON.parse(opciones.body) : opciones.body
+    llamadas.push({ url, metodo: opciones.method ?? 'GET', cuerpo, headers: opciones.headers })
+    if (url === 'https://api.resend.com/emails') {
+      if (resendFalla === 'red') throw new Error('sin conexión')
+      if (resendFalla) return responder(403, { message: 'You can only send testing emails to your own email address' })
+      n += 1
+      return responder(200, { id: `correo-${n}` })
+    }
+    if (url === 'https://oauth2.googleapis.com/token') {
+      if (googleFalla === 'token') return responder(400, { error: 'invalid_grant' })
+      return responder(200, { access_token: 'ya29.falso', expires_in: 3600 })
+    }
+    if (url.startsWith('https://www.googleapis.com/calendar/v3/')) {
+      if (googleFalla === true) return responder(500, { error: { message: 'Backend Error' } })
+      const metodo = opciones.method ?? 'GET'
+      const idEvento = decodeURIComponent(url.split('/events/')[1]?.split('?')[0] ?? '')
+      if (metodo === 'POST') {
+        n += 1
+        const evento = {
+          id: `evento${n}`, status: 'confirmed', htmlLink: `https://calendar.google.com/event?eid=evento${n}`,
+          start: { dateTime: `${cuerpo.start.dateTime}-03:00` }, attendees: cuerpo.attendees.map((a) => ({ email: a.email, responseStatus: 'needsAction' })),
+          ...(meetPendiente ? {} : { hangoutLink: `https://meet.google.com/abc-${n}` }),
+        }
+        eventos.set(evento.id, evento)
+        return responder(200, evento)
+      }
+      const evento = eventos.get(idEvento)
+      if (!evento) return responder(404, { error: { message: 'Not Found' } })
+      if (metodo === 'PATCH') evento.start = { dateTime: `${cuerpo.start.dateTime}-03:00` }
+      if (metodo === 'GET' && meetPendiente) evento.hangoutLink = 'https://meet.google.com/tarde-1'
+      return responder(200, evento)
+    }
+    throw new Error(`URL no simulada: ${url}`)
+  }
+  return { fetchImpl, llamadas, eventos }
+}
+
+export const ENV_INTEGRACIONES = {
+  RESEND_API_KEY: 're_prueba', CORREO_PRUEBA: 'aquadata26@gmail.com',
+  GOOGLE_CLIENT_ID: 'cliente', GOOGLE_CLIENT_SECRET: 'secreto', GOOGLE_REFRESH_TOKEN: '1//refresh',
+  APP_URL: 'https://aquadata.test',
 }

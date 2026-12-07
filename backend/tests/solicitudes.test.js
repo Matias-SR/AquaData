@@ -1,5 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { CLAVE, crearEntorno } from './helpers.js'
+import { hoyChile, sumarDias } from '../src/utils/validaciones.js'
+
+const enUnaSemana = sumarDias(hoyChile(), 7)
+const enOchoDias = sumarDias(hoyChile(), 8)
 
 const informeCompleto = (enviar) => ({
   fecha: new Date().toISOString().slice(0, 10),
@@ -19,7 +23,7 @@ describe('Flujo de evaluación psicolaboral', () => {
     entorno = await crearEntorno()
     analista = await entorno.como('analista')
     evaluador = await entorno.como('evaluador')
-    postulacion = (await analista.get('/api/postulaciones')).body.find((p) => p.postulante.nombre === 'Francisca Lagos Demo')
+    postulacion = (await analista.get('/api/postulaciones')).body.find((p) => p.postulante.nombre === 'Francisca Lagos Bustamante')
   })
 
   it('lista con estado de referencia Pendiente / En proceso / Finalizada y filtra', async () => {
@@ -28,7 +32,10 @@ describe('Flujo de evaluación psicolaboral', () => {
     const pendientes = await analista.get('/api/solicitudes').query({ estadoGeneral: 'Pendiente' })
     expect(pendientes.body.every((s) => s.etapa === 'Evaluación recibida' && s.estadoGeneral === 'Pendiente')).toBe(true)
     const etapa = await analista.get('/api/solicitudes').query({ etapa: 'Entrevista agendada', evaluadorId: evaluador.usuario.id })
-    expect(etapa.body).toHaveLength(2)
+    expect(etapa.body).toHaveLength(1)
+    const atrasadas = await analista.get('/api/solicitudes').query({ atrasadas: 'true' })
+    expect(atrasadas.body.length).toBeGreaterThan(0)
+    expect(atrasadas.body.every((s) => s.atrasada && s.diasRestantes < 0)).toBe(true)
     expect((await analista.get('/api/solicitudes').query({ estadoGeneral: 'Cerrada' })).status).toBe(400)
     expect((await analista.get('/api/solicitudes').query({ etapa: 'Otra' })).status).toBe(400)
   })
@@ -52,7 +59,7 @@ describe('Flujo de evaluación psicolaboral', () => {
       familiaCargo: 'Profesional B C', evaluadorId: evaluador.usuario.id, observaciones: 'Viene del portal.',
     })
     expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ etapa: 'Evaluación recibida', estadoGeneral: 'Pendiente', evaluador: 'Profesional Evaluador' })
+    expect(res.body).toMatchObject({ etapa: 'Evaluación recibida', estadoGeneral: 'Pendiente', evaluador: 'Patricio Soto Venegas' })
     solicitud = res.body
     const pos = await analista.get(`/api/postulaciones/${postulacion.id}`)
     expect(pos.body).toMatchObject({ estado: 'Derivada a evaluación', solicitudId: solicitud.id })
@@ -64,11 +71,18 @@ describe('Flujo de evaluación psicolaboral', () => {
   })
 
   it('el Evaluador asignado agenda la entrevista con validaciones', async () => {
-    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2026-12-01' })).body.detalles.hora).toBeDefined()
-    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2020-01-01', hora: '10:30' })).body.detalles.fecha).toMatch(/anterior/)
-    expect((await analista.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2099-01-01', hora: '10:30' })).status).toBe(403)
-    const res = await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2099-01-01', hora: '10:30' })
-    expect(res.body).toMatchObject({ etapa: 'Entrevista agendada', estadoGeneral: 'En proceso', entrevista: { fecha: '2099-01-01', hora: '10:30' } })
+    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: enUnaSemana })).body.detalles.hora).toBeDefined()
+    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2020-01-01', hora: '10:30' })).body.detalles.fecha).toMatch(/pasada/)
+    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2099-01-01', hora: '10:30' })).body.detalles.fecha).toMatch(/120 días/)
+    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: enUnaSemana, hora: '23:30', duracionMin: 5 })).body.detalles)
+      .toEqual({ hora: expect.stringMatching(/horario laboral/), duracionMin: expect.any(String) })
+    const jefatura = await entorno.como('jefatura')
+    expect((await jefatura.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: enUnaSemana, hora: '10:30' })).status).toBe(403)
+    const res = await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: enUnaSemana, hora: '10:30' })
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ etapa: 'Entrevista agendada', estadoGeneral: 'En proceso', entrevista: { fecha: enUnaSemana, hora: '10:30' } })
+    // Sin Google Calendar configurado la reserva queda guardada solo en AquaData.
+    expect(res.body.reserva).toMatchObject({ estado: 'Agendada', sincronizada: false, duracionMin: 45 })
   })
 
   it('no permite redactar el informe antes de realizar la entrevista', async () => {
@@ -80,7 +94,7 @@ describe('Flujo de evaluación psicolaboral', () => {
   it('marca la entrevista realizada, guarda borrador y luego envía el informe completo', async () => {
     const realizada = await evaluador.patch(`/api/solicitudes/${solicitud.id}/etapa`).send({ etapa: 'Entrevista realizada' })
     expect(realizada.body.etapa).toBe('Entrevista realizada')
-    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2099-01-02', hora: '11:00' })).status).toBe(409)
+    expect((await evaluador.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: enOchoDias, hora: '11:00' })).status).toBe(409)
 
     const borrador = await evaluador.put(`/api/solicitudes/${solicitud.id}/informe`).send({ categoria: '', competencias: [] })
     expect(borrador.body.informe).toMatchObject({ informeEnviado: false })
@@ -112,7 +126,7 @@ describe('Flujo de evaluación psicolaboral', () => {
   it('registra el historial de etapas con el usuario que hizo cada cambio', async () => {
     const res = await analista.get(`/api/solicitudes/${solicitud.id}/historial`)
     expect(res.body.map((h) => h.hacia)).toEqual(['Entrevista agendada', 'Entrevista realizada', 'Informe enviado', 'Entrevista realizada', 'Informe enviado'])
-    expect(res.body.every((h) => h.usuario === 'Profesional Evaluador')).toBe(true)
+    expect(res.body.every((h) => h.usuario === 'Patricio Soto Venegas')).toBe(true)
   })
 
   it('el Evaluador asignado abre el CV desde la solicitud', async () => {
@@ -127,14 +141,14 @@ describe('Flujo de evaluación psicolaboral', () => {
 
   it('cada Evaluador ve solo sus solicitudes y Jefatura no recibe datos de contacto', async () => {
     const jefatura = await entorno.como('jefatura')
-    await jefatura.post('/api/usuarios').send({ nombre: 'Segunda Evaluadora', correo: 'evaluadora2@aquadata.cl', rol: 'evaluador', password: CLAVE })
-    const otra = await entorno.como('evaluadora2')
+    await jefatura.post('/api/usuarios').send({ nombre: 'Tercera Evaluadora', correo: 'evaluadora3@aquachile.cl', rol: 'evaluador', password: CLAVE })
+    const otra = await entorno.como('evaluadora3')
     expect((await otra.get('/api/solicitudes')).body).toHaveLength(0)
     expect((await otra.get(`/api/solicitudes/${solicitud.id}`)).status).toBe(403)
-    expect((await otra.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: '2099-01-01', hora: '10:00' })).status).toBe(403)
+    expect((await otra.patch(`/api/solicitudes/${solicitud.id}/entrevista`).send({ fecha: enUnaSemana, hora: '10:00' })).status).toBe(403)
 
     const vista = await jefatura.get(`/api/solicitudes/${solicitud.id}`)
-    expect(vista.body.candidato).toEqual({ nombre: 'Francisca Lagos Demo' })
+    expect(vista.body.candidato).toEqual({ nombre: 'Francisca Lagos Bustamante' })
     expect(vista.body.analistaCorreo).toBe('')
     expect((await analista.get(`/api/solicitudes/${solicitud.id}`)).body.candidato.rut).toBe('15.678.901-1')
     expect((await analista.get('/api/solicitudes/00000000-0000-4000-8000-999999999999')).status).toBe(404)

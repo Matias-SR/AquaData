@@ -7,7 +7,7 @@ const BORRADOR = OFERTAS_DEMO.find((o) => !o.publicada).id
 
 function postular(entorno, campos = {}, archivo = { buffer: pdfDePrueba(), nombre: 'mi_cv.pdf', tipo: 'application/pdf' }, oferta = OFERTA) {
   const datos = {
-    nombre: 'Catalina Fuentes Demo', rut: '17.234.567-0', correo: 'catalina.demo@ejemplo.cl',
+    nombre: 'Catalina Fuentes Barría', rut: '17.234.567-0', correo: 'catalina.fuentes@ejemplo.cl',
     telefono: '+56 9 8765 4321', consentimiento: 'true', ...campos,
   }
   const req = entorno.api().post(`/api/public/ofertas/${oferta}/postulaciones`)
@@ -58,7 +58,7 @@ describe('Postulación con CV', () => {
     expect(res.status).toBe(201)
     expect(res.body.folio).toMatch(/[0-9a-f-]{36}/)
     const { rows } = await entorno.db.query('select * from postulaciones where id = $1', [res.body.folio])
-    expect(rows[0].cv_carpeta).toBe(`Catalina_Fuentes_Demo_${res.body.folio}`)
+    expect(rows[0].cv_carpeta).toBe(`Catalina_Fuentes_Barria_${res.body.folio}`)
     expect(entorno.almacenamiento.archivos.has(rows[0].cv_ruta)).toBe(true)
     const { rows: postulantes } = await entorno.db.query('select origen, rut from postulantes where id = $1', [rows[0].postulante_id])
     expect(postulantes[0]).toEqual({ origen: 'Externo', rut: '17.234.567-0' })

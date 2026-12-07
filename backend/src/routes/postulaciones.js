@@ -1,8 +1,9 @@
 import { Router } from 'express'
 import { requierePermiso } from '../middlewares/auth.js'
 import { errores } from '../middlewares/errores.js'
+import { MENSAJES } from '../services/correo.js'
 import { extraerTextoPdf } from '../services/ia.js'
-import { mapAnalisis, mapPostulacion } from '../utils/mapeos.js'
+import { mapAnalisis, mapArchivo, mapPostulacion } from '../utils/mapeos.js'
 import { ESTADOS_POSTULACION } from '../utils/validaciones.js'
 
 const SELECT_POSTULACION = `
@@ -19,7 +20,7 @@ const SELECT_ANALISIS = `
   select a.*, r.nombre as revisado_por_nombre from analisis_ia a left join perfiles r on r.id = a.revisado_por`
 
 // Postulaciones recibidas desde el portal público, CV privado y apoyo de IA (solo Analista).
-export function rutasPostulaciones({ db, almacenamiento, ia }) {
+export function rutasPostulaciones({ db, almacenamiento, ia, correo }) {
   const router = Router()
   router.use(requierePermiso('postulaciones:ver'))
 
@@ -49,7 +50,10 @@ export function rutasPostulaciones({ db, almacenamiento, ia }) {
   router.get('/:id', async (req, res) => {
     const postulacion = mapPostulacion(await buscar(req.params.id))
     const { rows } = await db.query(`${SELECT_ANALISIS} where a.postulacion_id = $1 order by a.created_at desc`, [req.params.id])
-    res.json({ ...postulacion, analisisIa: rows.map(mapAnalisis) })
+    const { rows: archivos } = await db.query(
+      `select a.*, u.nombre as subido_por_nombre from archivos a left join perfiles u on u.id = a.subido_por
+       where a.postulacion_id = $1 order by a.created_at`, [req.params.id])
+    res.json({ ...postulacion, analisisIa: rows.map(mapAnalisis), archivos: archivos.map(mapArchivo) })
   })
 
   router.patch('/:id/estado', requierePermiso('postulaciones:gestionar'), async (req, res) => {
@@ -57,8 +61,18 @@ export function rutasPostulaciones({ db, almacenamiento, ia }) {
     if (!ESTADOS_POSTULACION.includes(estado)) {
       throw errores.validacion({ estado: `Usa uno de: ${ESTADOS_POSTULACION.join(', ')}.` })
     }
-    await buscar(req.params.id)
+    const actual = await buscar(req.params.id)
+    if (actual.estado === 'Derivada a evaluación' && estado !== 'Derivada a evaluación') {
+      throw errores.conflicto('La postulación ya tiene una solicitud de evaluación: gestiona el cierre desde la solicitud.')
+    }
     await db.query('update postulaciones set estado = $1 where id = $2', [estado, req.params.id])
+    // Aviso respetuoso al postulante cuando su postulación no continúa (solo al cambiar a ese estado).
+    if (estado === 'No continúa' && actual.estado !== 'No continúa') {
+      await correo.enviar({
+        evento: 'Postulación no continúa', para: actual.postulante_correo, postulacionId: actual.id,
+        mensaje: MENSAJES.postulacionNoContinua({ nombre: actual.postulante_nombre, cargo: actual.oferta_cargo }),
+      })
+    }
     res.json(mapPostulacion(await buscar(req.params.id)))
   })
 

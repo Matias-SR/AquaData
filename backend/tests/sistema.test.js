@@ -10,7 +10,7 @@ import { crearAlmacenamientoLocal, crearAlmacenamientoSupabase, validarArchivoCv
 import { anonimizar, calcularPuntaje, construirPrompt } from '../src/services/ia.js'
 import { crearDb, prepararEsquemaLocal } from '../src/db/index.js'
 import { sembrarUsuarios } from '../src/db/semilla.js'
-import { formatearRut, slugNombre, validarEntrevista, validarInforme } from '../src/utils/validaciones.js'
+import { formatearRut, hoyChile, slugNombre, sumarDias, validarEntrevista, validarInforme } from '../src/utils/validaciones.js'
 import { mapSolicitud } from '../src/utils/mapeos.js'
 import { SECRETO, crearEntorno } from './helpers.js'
 
@@ -22,7 +22,7 @@ describe('Sistema, Swagger y dashboard', () => {
     expect((await entorno.api().get('/api/salud')).body).toMatchObject({ estado: 'ok', baseDeDatos: 'pglite' })
     const spec = await entorno.api().get('/api/openapi.json')
     expect(spec.body.openapi).toBe('3.0.3')
-    expect(Object.keys(spec.body.paths)).toEqual(expect.arrayContaining(['/auth/login', '/public/ofertas', '/ofertas', '/solicitudes']))
+    expect(Object.keys(spec.body.paths)).toEqual(expect.arrayContaining(['/auth/login', '/public/ofertas', '/ofertas', '/solicitudes', '/solicitudes/{id}/reserva', '/solicitudes/{id}/archivos', '/reservas', '/notificaciones', '/ofertas/{id}/cierre']))
     const ui = await entorno.api().get('/api/docs/')
     expect(ui.text).toMatch(/swagger/i)
   })
@@ -44,33 +44,21 @@ describe('Sistema, Swagger y dashboard', () => {
     const jefatura = await entorno.como('jefatura')
     const res = await jefatura.get('/api/dashboard')
     expect(res.body.solicitudes.porEstadoGeneral).toEqual({ Pendiente: 3, 'En proceso': 4, Finalizada: 3 })
-    expect(res.body.ofertas).toMatchObject({ publicadas: 5, total: 6 })
+    expect(res.body.ofertas).toMatchObject({ publicadas: 5, cerradas: 1, total: 7 })
+    expect(res.body.resumen).toMatchObject({ pendientes: 3, entrevistasAgendadas: 2, enCurso: 4, finalizadas: 3, postulaciones: 3 })
+    expect(res.body.resumen.atrasadas).toBe(res.body.atrasadas.length)
+    expect(res.body.atrasadas.length).toBeGreaterThanOrEqual(2)
+    expect(res.body.porEvaluador.map((e) => e.nombre)).toEqual(['Daniela Ruiz Ortega', 'Patricio Soto Venegas'])
+    expect(res.body.proximasEntrevistas).toHaveLength(2)
+    // Filtro por evaluador y validación de fechas.
+    const patricio = res.body.porEvaluador.find((e) => e.nombre === 'Patricio Soto Venegas')
+    const filtrado = await jefatura.get('/api/dashboard').query({ evaluadorId: patricio.id, desde: '2020-01-01', hasta: '2099-12-31' })
+    expect(filtrado.body.solicitudes.total).toBe(patricio.pendientes + patricio.enProceso + patricio.finalizadas)
+    expect((await jefatura.get('/api/dashboard').query({ desde: 'ayer' })).status).toBe(400)
+    expect((await jefatura.get('/api/dashboard').query({ desde: '2026-12-10', hasta: '2026-12-01' })).body.detalles.hasta).toBeDefined()
     expect(res.body.solicitudes.diasPromedioHastaInforme).toBeGreaterThan(0)
     const evaluador = await entorno.como('evaluador')
     expect((await evaluador.get('/api/dashboard')).status).toBe(403)
-  })
-})
-
-describe('Reenvío seguro a Resend y Google Calendar', () => {
-  it('agrega las claves del servidor y devuelve la respuesta del servicio', async () => {
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: 'correo-1' }), { status: 200, headers: { 'content-type': 'application/json' } }))
-    const entorno = await crearEntorno({ fetchImpl, env: { RESEND_API_KEY: 're_test', GOOGLE_ACCESS_TOKEN: 'ya29.test', GOOGLE_CALENDAR_ID: 'equipo@aquadata.cl' } })
-    const evaluador = await entorno.como('evaluador')
-    const correo = await evaluador.post('/api/resend/emails').send({ to: ['a@b.cl'] })
-    expect(correo.body).toEqual({ id: 'correo-1' })
-    expect(fetchImpl.mock.calls[0][0]).toBe('https://api.resend.com/emails')
-    expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe('Bearer re_test')
-
-    await evaluador.post('/api/google-calendar/calendars/primary/events').send({ summary: 'Entrevista' })
-    expect(fetchImpl.mock.calls[1][0]).toBe('https://www.googleapis.com/calendar/v3/calendars/equipo%40aquadata.cl/events')
-    expect((await entorno.api().post('/api/resend/emails')).status).toBe(401)
-  })
-
-  it('avisa si la integración no está configurada o no responde', async () => {
-    const entorno = await crearEntorno({ fetchImpl: async () => { throw new Error('sin red') }, env: { RESEND_API_KEY: 're_test' } })
-    const evaluador = await entorno.como('evaluador')
-    expect((await evaluador.post('/api/google-calendar/calendars/primary/events').send({})).status).toBe(503)
-    expect((await evaluador.get('/api/resend/emails')).body.mensaje).toMatch(/conectar con Resend/)
   })
 })
 
@@ -110,8 +98,8 @@ describe('Configuración y dependencias', () => {
   it('el almacenamiento en Supabase informa los errores del bucket', async () => {
     const supa = crearAlmacenamientoSupabase({ url: 'http://127.0.0.1:9', claveServicio: 'x' })
     expect(supa.tipo).toBe('supabase')
-    await expect(supa.guardar({ carpeta: 'a', nombreArchivo: 'b.pdf', contenido: Buffer.from('x') })).rejects.toThrow(/guardar el CV/)
-    await expect(supa.leer('a/b.pdf')).rejects.toThrow(/leer el CV/)
+    await expect(supa.guardar({ carpeta: 'a', nombreArchivo: 'b.pdf', contenido: Buffer.from('x') })).rejects.toThrow(/guardar el archivo/)
+    await expect(supa.leer('a/b.pdf')).rejects.toThrow(/leer el archivo/)
   })
 
   it('valida el archivo del CV', () => {
@@ -155,7 +143,8 @@ describe('Utilidades de negocio e IA', () => {
     expect(formatearRut('172345670')).toBe('17.234.567-0')
     expect(slugNombre('José Ñúñez  (prueba)')).toBe('Jose_Nunez_prueba')
     expect(slugNombre('***')).toBe('Postulante')
-    expect(validarEntrevista({ fecha: '2026-12-01', hora: '10:30' })).toEqual({})
+    expect(validarEntrevista({ fecha: sumarDias(hoyChile(), 1), hora: '10:30', duracionMin: 60 })).toEqual({})
+    expect(validarEntrevista({ fecha: sumarDias(hoyChile(), 1), hora: '25:99' }).hora).toMatch(/no es válida/)
     expect(validarInforme({ fecha: 'x', competencias: 'no' })).toHaveProperty('competencias')
   })
 

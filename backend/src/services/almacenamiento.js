@@ -2,9 +2,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 
-// Almacenamiento privado de CV. Cada postulación tiene su propia carpeta
-// "<Nombre_Apellido>_<uuid>" y nunca se entrega una URL pública: el archivo solo
-// se descarga a través del backend, después de revisar el JWT y el rol.
+// Almacenamiento privado de la carpeta de cada postulación. Cada postulación tiene su propia carpeta
+// "<Nombre_Apellido>_<uuid>" con el CV, el informe psicolaboral y las notas o transcripción de la entrevista.
+// Nunca se entrega una URL pública: los archivos solo se descargan a través del backend,
+// después de revisar el JWT y el rol.
 
 export function crearAlmacenamientoLocal(carpetaBase) {
   const base = path.resolve(carpetaBase)
@@ -33,15 +34,15 @@ export function crearAlmacenamientoSupabase({ url, claveServicio, bucket = 'cvs'
   const cliente = createClient(url, claveServicio, { auth: { persistSession: false, autoRefreshToken: false } })
   return {
     tipo: 'supabase',
-    async guardar({ carpeta, nombreArchivo, contenido, tipoMime }) {
+    async guardar({ carpeta, nombreArchivo, contenido, tipoMime, reemplazar = false }) {
       const ruta = `${carpeta}/${nombreArchivo}`
-      const { error } = await cliente.storage.from(bucket).upload(ruta, contenido, { contentType: tipoMime, upsert: false })
-      if (error) throw new Error(`No fue posible guardar el CV: ${error.message}`)
+      const { error } = await cliente.storage.from(bucket).upload(ruta, contenido, { contentType: tipoMime, upsert: reemplazar })
+      if (error) throw new Error(`No fue posible guardar el archivo: ${error.message}`)
       return ruta
     },
     async leer(ruta) {
       const { data, error } = await cliente.storage.from(bucket).download(ruta)
-      if (error) throw new Error(`No fue posible leer el CV: ${error.message}`)
+      if (error) throw new Error(`No fue posible leer el archivo: ${error.message}`)
       return Buffer.from(await data.arrayBuffer())
     },
   }
@@ -75,5 +76,19 @@ export function validarArchivoCv(archivo) {
   const firmaValida = archivo.buffer?.subarray(0, 5).toString('latin1') === '%PDF-'
   if (!extensionValida || !tipoValido || !firmaValida) return 'El CV debe ser un archivo PDF válido.'
   if (archivo.size > CV_TAMANO_MAXIMO) return 'El CV supera el tamaño máximo de 5 MB.'
+  return null
+}
+
+// Documentos que el evaluador sube a la carpeta: PDF reales o texto plano (que se convierte a PDF).
+export const DOCUMENTO_TAMANO_MAXIMO = 5 * 1024 * 1024
+
+export function validarDocumento(archivo) {
+  if (!archivo) return 'Adjunta el archivo (PDF o TXT).'
+  if (archivo.size > DOCUMENTO_TAMANO_MAXIMO) return 'El archivo supera el tamaño máximo de 5 MB.'
+  const esPdf = /\.pdf$/i.test(archivo.originalname ?? '') && archivo.mimetype === 'application/pdf'
+    && archivo.buffer?.subarray(0, 5).toString('latin1') === '%PDF-'
+  const esTexto = /\.txt$/i.test(archivo.originalname ?? '') && /^text\/plain/.test(archivo.mimetype ?? '')
+    && !archivo.buffer?.includes(0)
+  if (!esPdf && !esTexto) return 'Solo se aceptan archivos PDF o de texto (.txt).'
   return null
 }

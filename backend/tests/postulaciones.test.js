@@ -24,13 +24,13 @@ describe('Postulaciones, CV privado e IA', () => {
     entorno = await crearEntorno({ iaFetch })
     analista = await entorno.como('analista')
     const lista = await analista.get('/api/postulaciones')
-    postulacion = lista.body.find((p) => p.postulante.nombre === 'Francisca Lagos Demo')
+    postulacion = lista.body.find((p) => p.postulante.nombre === 'Francisca Lagos Bustamante')
   })
 
   it('lista las postulaciones con oferta, postulante y carpeta del CV', async () => {
     const res = await analista.get('/api/postulaciones')
     expect(res.body).toHaveLength(3)
-    expect(postulacion.cv.carpeta).toMatch(/^Francisca_Lagos_Demo_/)
+    expect(postulacion.cv.carpeta).toMatch(/^Francisca_Lagos_Bustamante_/)
     const filtradas = await analista.get('/api/postulaciones').query({ ofertaId: postulacion.oferta.id, estado: 'Recibida' })
     expect(filtradas.body).toHaveLength(2)
     expect((await analista.get('/api/postulaciones').query({ estado: 'Otro' })).status).toBe(400)
@@ -71,7 +71,7 @@ describe('Postulaciones, CV privado e IA', () => {
     const idAnalisis = detalle.body.analisisIa[0].id
     expect((await analista.patch(`/api/analisis-ia/${idAnalisis}/revision`).send({ comentario: 'ok' })).status).toBe(400)
     const res = await analista.patch(`/api/analisis-ia/${idAnalisis}/revision`).send({ comentario: 'Coincido; profundizar Excel en la entrevista.' })
-    expect(res.body).toMatchObject({ revisado: true, revisadoPor: 'Analista de Reclutamiento' })
+    expect(res.body).toMatchObject({ revisado: true, revisadoPor: 'Carolina Muñoz Paredes' })
     expect((await analista.patch('/api/analisis-ia/00000000-0000-4000-8000-999999999999/revision').send({ comentario: 'Comentario suficientemente largo' })).status).toBe(404)
   })
 

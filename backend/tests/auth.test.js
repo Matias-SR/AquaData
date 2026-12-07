@@ -7,9 +7,9 @@ describe('Autenticación con JWT', () => {
   beforeAll(async () => { entorno = await crearEntorno({ env: { MAX_INTENTOS_LOGIN: '50' } }) })
 
   it('inicia sesión, entrega un JWT firmado y deja la cookie httpOnly', async () => {
-    const res = await entorno.api().post('/api/auth/login').send({ correo: 'ANALISTA@aquadata.cl', password: CLAVE })
+    const res = await entorno.api().post('/api/auth/login').send({ correo: 'ANALISTA@aquachile.cl', password: CLAVE })
     expect(res.status).toBe(200)
-    expect(res.body.usuario).toMatchObject({ correo: 'analista@aquadata.cl', rol: 'analista' })
+    expect(res.body.usuario).toMatchObject({ correo: 'analista@aquachile.cl', rol: 'analista' })
     const datos = jwt.verify(res.body.token, SECRETO)
     expect(datos.rol).toBe('analista')
     const cookie = res.headers['set-cookie'][0]
@@ -19,8 +19,8 @@ describe('Autenticación con JWT', () => {
   })
 
   it('rechaza credenciales incorrectas con el mismo mensaje', async () => {
-    const malaClave = await entorno.api().post('/api/auth/login').send({ correo: 'analista@aquadata.cl', password: 'otra-clave' })
-    const noExiste = await entorno.api().post('/api/auth/login').send({ correo: 'nadie@aquadata.cl', password: 'otra-clave' })
+    const malaClave = await entorno.api().post('/api/auth/login').send({ correo: 'analista@aquachile.cl', password: 'otra-clave' })
+    const noExiste = await entorno.api().post('/api/auth/login').send({ correo: 'nadie@aquachile.cl', password: 'otra-clave' })
     expect(malaClave.status).toBe(401)
     expect(noExiste.status).toBe(401)
     expect(malaClave.body.mensaje).toBe(noExiste.body.mensaje)
@@ -53,13 +53,13 @@ describe('Autenticación con JWT', () => {
   it('un usuario desactivado no puede entrar ni usar su token', async () => {
     const agente = await entorno.como('jefatura')
     const { rows } = await entorno.db.query(
-      "insert into perfiles (nombre, correo, rol, activo, password_hash) select 'Temporal', 'temporal@aquadata.cl', 'analista', true, password_hash from perfiles where correo = 'analista@aquadata.cl' returning id")
-    const login = await entorno.api().post('/api/auth/login').send({ correo: 'temporal@aquadata.cl', password: CLAVE })
+      "insert into perfiles (nombre, correo, rol, activo, password_hash) select 'Temporal', 'temporal@aquachile.cl', 'analista', true, password_hash from perfiles where correo = 'analista@aquachile.cl' returning id")
+    const login = await entorno.api().post('/api/auth/login').send({ correo: 'temporal@aquachile.cl', password: CLAVE })
     expect(login.status).toBe(200)
     await agente.patch(`/api/usuarios/${rows[0].id}/activo`).send({ activo: false })
     const conToken = await entorno.api().get('/api/auth/me').set('Authorization', `Bearer ${login.body.token}`)
     expect(conToken.status).toBe(401)
-    const denuevo = await entorno.api().post('/api/auth/login').send({ correo: 'temporal@aquadata.cl', password: CLAVE })
+    const denuevo = await entorno.api().post('/api/auth/login').send({ correo: 'temporal@aquachile.cl', password: CLAVE })
     expect(denuevo.body.mensaje).toMatch(/desactivado/)
   })
 
@@ -73,10 +73,10 @@ describe('Autenticación con JWT', () => {
 describe('Límite de intentos de login', () => {
   it('responde 429 al superar el máximo', async () => {
     const entorno = await crearEntorno({ env: { MAX_INTENTOS_LOGIN: '2' } })
-    const intento = () => entorno.api().post('/api/auth/login').send({ correo: 'x@aquadata.cl', password: 'y' })
+    const intento = () => entorno.api().post('/api/auth/login').send({ correo: 'x@aquachile.cl', password: 'y' })
     await intento()
     // Un login correcto reinicia el contador: los usuarios legítimos no quedan bloqueados.
-    await entorno.api().post('/api/auth/login').send({ correo: 'analista@aquadata.cl', password: CLAVE })
+    await entorno.api().post('/api/auth/login').send({ correo: 'analista@aquachile.cl', password: CLAVE })
     await intento()
     await intento()
     const res = await intento()

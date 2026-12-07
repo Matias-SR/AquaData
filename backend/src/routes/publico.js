@@ -4,17 +4,21 @@ import multer from 'multer'
 import { errores, exigirValido } from '../middlewares/errores.js'
 import { limitarIntentos } from '../middlewares/limite.js'
 import { CV_TAMANO_MAXIMO, validarArchivoCv } from '../services/almacenamiento.js'
+import { MENSAJES } from '../services/correo.js'
 import { mapOferta } from '../utils/mapeos.js'
-import { FAMILIAS_CARGO, MODALIDADES, formatearRut, slugNombre, validarPostulante } from '../utils/validaciones.js'
+import { FAMILIAS_CARGO, MODALIDADES, formatearRut, hoyChile, slugNombre, validarPostulante } from '../utils/validaciones.js'
+
+// Una oferta está vigente si está publicada, no fue cerrada y su fecha de cierre no pasó.
+const VIGENTE = 'publicada = true and cerrada = false and (fecha_cierre is null or fecha_cierre >= $1::date)'
 
 // Portal público: cualquier persona ve las ofertas publicadas y postula sin iniciar sesión.
-export function rutasPublicas({ db, almacenamiento, config }) {
+export function rutasPublicas({ db, almacenamiento, correo, config }) {
   const router = Router()
   const subida = multer({ storage: multer.memoryStorage(), limits: { fileSize: CV_TAMANO_MAXIMO, files: 1 } })
 
   router.get('/ofertas', async (req, res) => {
-    const filtros = ['publicada = true']
-    const valores = []
+    const filtros = [VIGENTE]
+    const valores = [hoyChile()]
     const q = String(req.query.q ?? '').trim()
     if (q) {
       valores.push(`%${q}%`)
@@ -38,8 +42,8 @@ export function rutasPublicas({ db, almacenamiento, config }) {
   })
 
   router.get('/ofertas/:id', async (req, res) => {
-    const { rows } = await db.query('select * from ofertas where id = $1 and publicada = true', [req.params.id])
-    if (!rows[0]) throw errores.noEncontrado('La oferta no existe o ya no está publicada.')
+    const { rows } = await db.query(`select * from ofertas where id = $2 and ${VIGENTE}`, [hoyChile(), req.params.id])
+    if (!rows[0]) throw errores.noEncontrado('La oferta no existe, ya cerró o no está publicada.')
     res.json(mapOferta(rows[0], { publica: true }))
   })
 
@@ -48,9 +52,9 @@ export function rutasPublicas({ db, almacenamiento, config }) {
     limitarIntentos({ maximo: config.maxPostulacionesPorHora, ventanaMs: 60 * 60 * 1000, mensaje: 'Demasiadas postulaciones desde esta conexión. Intenta más tarde.' }),
     subida.single('cv'),
     async (req, res) => {
-      const { rows: ofertas } = await db.query('select * from ofertas where id = $1 and publicada = true', [req.params.id])
+      const { rows: ofertas } = await db.query(`select * from ofertas where id = $2 and ${VIGENTE}`, [hoyChile(), req.params.id])
       const oferta = ofertas[0]
-      if (!oferta) throw errores.noEncontrado('La oferta no existe o ya no está publicada.')
+      if (!oferta) throw errores.noEncontrado('La oferta no existe, ya cerró o no está publicada.')
 
       const datos = {
         nombre: String(req.body?.nombre ?? '').trim(),
@@ -101,15 +105,35 @@ export function rutasPublicas({ db, almacenamiento, config }) {
           [postulacionId, oferta.id, postulanteId, datos.mensaje || null, carpeta, `${carpeta}/${nombreArchivo}`,
             req.file.originalname, req.file.mimetype, req.file.size],
         )
+        await tx.query(
+          `insert into archivos (postulacion_id, tipo, carpeta, ruta, nombre, tipo_mime, tamano)
+           values ($1, 'CV', $2, $3, $4, $5, $6)`,
+          [postulacionId, carpeta, `${carpeta}/${nombreArchivo}`, req.file.originalname, req.file.mimetype, req.file.size],
+        )
         await almacenamiento.guardar({ carpeta, nombreArchivo, contenido: req.file.buffer, tipoMime: req.file.mimetype })
         return { postulanteId }
       })
+
+      // Avisos por correo: confirmación al postulante y alerta a los analistas (sin adjuntar el CV).
+      await correo.enviar({
+        evento: 'Confirmación de postulación', para: datos.correo, postulacionId,
+        mensaje: MENSAJES.postulacionRecibida({ nombre: datos.nombre, cargo: oferta.cargo, folio: postulacionId.slice(0, 8).toUpperCase(), fechaCierre: oferta.fecha_cierre }),
+      })
+      const { rows: analistas } = await db.query("select correo from perfiles where rol = 'analista' and activo = true order by created_at")
+      for (const analista of analistas) {
+        await correo.enviar({
+          evento: 'Nueva postulación', para: analista.correo, postulacionId,
+          mensaje: MENSAJES.nuevaPostulacion({
+            nombre: datos.nombre, cargo: oferta.cargo, folio: postulacionId.slice(0, 8).toUpperCase(), url: `${config.urlApp}/postulaciones/${postulacionId}`,
+          }),
+        })
+      }
 
       res.status(201).json({
         folio: postulacionId,
         oferta: oferta.cargo,
         postulanteId: resultado.postulanteId,
-        mensaje: 'Recibimos tu postulación. El equipo de Reclutamiento de AquaChile revisará tus antecedentes.',
+        mensaje: 'Recibimos tu postulación. Te enviamos una confirmación por correo y el equipo de Reclutamiento de AquaChile revisará tus antecedentes.',
       })
     },
   )

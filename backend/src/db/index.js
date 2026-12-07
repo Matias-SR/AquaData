@@ -79,11 +79,12 @@ export async function leerSql(nombre) {
   return readFile(path.join(CARPETA_SQL, nombre), 'utf8')
 }
 
-// Prepara una base PGlite vacía con el esquema base y la migración de la EA3.
+// Prepara una base PGlite vacía con el esquema base y las migraciones de la EA3 y la EFT.
 export async function prepararEsquemaLocal(db) {
   if (db.driver !== 'pglite') throw new Error('El esquema base solo se crea en la base local.')
   await ejecutarScript(db, await leerSql('esquema_base.sql'))
   await ejecutarScript(db, await leerSql('migracion_ea3.sql'))
+  await ejecutarScript(db, await leerSql('migracion_eft.sql'))
 }
 
 export async function ejecutarScript(db, sql) {
