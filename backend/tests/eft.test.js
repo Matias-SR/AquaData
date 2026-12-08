@@ -37,6 +37,8 @@ describe('EFT · Postulación, carpeta privada y correos con Resend', () => {
     expect(correos[1].cuerpo.html).toMatch(/https:\/\/aquadata\.test\/postulaciones\//)
     expect(correos.every((c) => !c.cuerpo.attachments)).toBe(true)
     expect(correos[0].headers.Authorization).toBe('Bearer re_prueba')
+    // Resend rechaza etiquetas con tildes o espacios.
+    expect(correos.map((c) => c.cuerpo.tags[0].value)).toEqual(['Confirmacion_de_postulacion', 'Nueva_postulacion'])
 
     const { rows } = await entorno.db.query('select * from notificaciones order by created_at')
     expect(rows.map((r) => [r.evento, r.estado])).toEqual([['Confirmación de postulación', 'Enviado'], ['Nueva postulación', 'Enviado']])

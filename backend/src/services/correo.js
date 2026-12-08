@@ -149,6 +149,9 @@ export const MENSAJES = {
   }),
 }
 
+export const etiquetaResend = (texto) => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 256) || 'aviso'
+
 export function crearServicioCorreo({ db, config, fetchImpl = fetch }) {
   const { resendApiKey, correoRemitente, correoPrueba, modoPrueba } = config.integraciones
   const dominioInterno = `@${config.dominioCorporativo}`
@@ -207,7 +210,8 @@ export function crearServicioCorreo({ db, config, fetchImpl = fetch }) {
             subject: redirigido ? `[Prueba] ${mensaje.asunto}` : mensaje.asunto,
             html,
             text: texto,
-            tags: [{ name: 'evento', value: evento }],
+            // Resend solo acepta letras ASCII, números, _ y - en las etiquetas.
+            tags: [{ name: 'evento', value: etiquetaResend(evento) }],
           }),
           signal: AbortSignal.timeout(15000),
         })
