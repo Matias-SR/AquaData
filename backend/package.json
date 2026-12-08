@@ -10,7 +10,8 @@
     "test:run": "vitest run",
     "coverage": "vitest run --coverage",
     "seed": "node scripts/seed.js",
-    "migrar": "node scripts/migrar.js"
+    "migrar": "node scripts/migrar.js",
+    "google:autorizar": "node scripts/autorizar-google.js"
   },
   "keywords": [],
   "author": "",
